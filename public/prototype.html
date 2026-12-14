@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ekora · Scent Quest Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .font-editorial {
+      font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+    }
+    .font-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .tactile-btn {
+      transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 120ms ease, border-color 150ms ease, background-color 150ms ease;
+      box-shadow: 0 3px 0 0 rgba(24, 23, 21, 0.14);
+    }
+    .tactile-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 0 rgba(24, 23, 21, 0.18);
+    }
+    .tactile-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 0 rgba(24, 23, 21, 0.14);
+    }
+
+    @keyframes pipetteDrip {
+      0% { transform: translateY(-18px) scale(0.7); opacity: 0; }
+      30% { opacity: 1; }
+      85% { transform: translateY(34px) scale(1); opacity: 1; }
+      100% { transform: translateY(44px) scale(1.5, 0.4); opacity: 0; }
+    }
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-1deg); }
+      50% { transform: scale(1.06, 0.96) rotate(2deg); }
+    }
+    @keyframes slotEquip {
+      0% { transform: scale(0.94); }
+      55% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes sealStamp {
+      0% { transform: scale(1.6) rotate(-14deg); opacity: 0; }
+      65% { transform: scale(0.94) rotate(-4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-6deg); opacity: 1; }
+    }
+    @keyframes petalBurst {
+      0% { transform: translate(0, 0) rotate(0deg) scale(0.8); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.9); opacity: 0; }
+    }
+
+    .anim-drip { animation: pipetteDrip 650ms cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+    .anim-flame { transform-origin: center bottom; animation: flameFlicker 1.8s ease-in-out infinite; }
+    .anim-slot { animation: slotEquip 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-seal { animation: sealStamp 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-petal { animation: petalBurst 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+      animation: none !important;
+      transition-duration: 0ms !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: 0ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- ── SLIM EDITORIAL TOP RIBBON ───────────────────────────────────── -->
+    <header class="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center border border-[#8C734B]/40 bg-[#FAF8F5] text-[#181715] font-editorial font-bold text-base shrink-0">
+          E
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-editorial font-bold text-base sm:text-lg tracking-tight">Scent Quest</span>
+            <span id="catalog-count-pill" class="hidden sm:inline-block font-code text-[11px] px-2 py-0.5 rounded-full border border-[#8C734B]/35 text-[#8C734B]">
+              Live Ekora Catalog
+            </span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">In-stock only · Calibrated safety &amp; category retrieval from ekorabazaar.in</p>
+        </div>
+      </div>
+
+      <!-- Segmented Craft Discipline Switcher -->
+      <div id="craft-bar" class="flex items-center p-1 rounded-xl border border-[var(--border)] bg-[var(--background)] gap-1"></div>
+
+      <!-- Utility Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-retrieve" type="button" class="tactile-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#8C734B]/60 bg-[#FAF8F5] text-[#181715] cursor-pointer flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#0F766E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Retrieve Blend</span>
+        </button>
+        <button id="btn-quiz" type="button" class="tactile-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#8C734B]/60 bg-[#FAF8F5] text-[#181715] cursor-pointer flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#A3521D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.7L12 16.5 7.1 20l1.9-5.7-5-3.6 6.1-1.9z"/></svg>
+          <span>Side Quest</span>
+        </button>
+        <button id="btn-motion" type="button" aria-pressed="false" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Motion: On
+        </button>
+        <button id="btn-reset" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Clear
+        </button>
+      </div>
+    </header>
+
+    <!-- ── ASYMMETRIC STUDIO WORKBENCH ─────────────────────────────────── -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN (5 cols): TACTILE APOTHECARY BENCH STAGE -->
+      <section class="lg:col-span-5 lg:sticky lg:top-4 space-y-3.5">
+
+        <div class="relative overflow-hidden rounded-3xl border-2 border-[#E2DDD3] bg-[#FAF8F5] text-[#181715] p-5 shadow-sm">
+          <div id="stage-glow" class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full opacity-25 blur-3xl transition-colors duration-500" style="background: #8C734B;"></div>
+          <div id="burst-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-20"></div>
+
+          <!-- Top HUD Row -->
+          <div class="relative z-10 flex items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="font-code text-[11px] uppercase tracking-widest text-[#78746D]">Formula Bench</span>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span id="stage-pct-badge" class="font-code text-xs font-bold px-2 py-0.5 rounded-md bg-[#181715] text-[#FAF8F5]">0% MIXED</span>
+                <span id="stage-compat-pill" class="text-[11px] font-medium text-[#57524B]"></span>
+              </div>
+            </div>
+
+            <div id="wax-seal" class="hidden anim-seal px-2.5 py-1 rounded-full border-2 border-[#8C734B] bg-[#F5EFE4] text-[#8C734B] font-editorial italic font-bold text-xs shadow-xs">
+              ★ First Blend!
+            </div>
+          </div>
+
+          <!-- LIVE MORPHING VESSEL STAGE -->
+          <div class="relative z-10 my-2 flex flex-col items-center justify-center min-h-[245px] rounded-2xl border border-[#E6E0D6] bg-gradient-to-b from-[#FFFFFF]/80 to-[#F3EFE7] px-4 py-4">
+            <div id="drip-fx" class="hidden pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20">
+              <svg width="24" height="56" viewBox="0 0 24 56">
+                <path id="drip-drop" class="anim-drip" d="M12 2 C12 2 18 11 18 15 A6 6 0 1 1 6 15 C6 11 12 2 12 2 Z" fill="#A3521D" />
+              </svg>
+            </div>
+
+            <div id="vessel-svg-wrap" class="w-full flex items-center justify-center"></div>
+
+            <!-- Visual Color Legend Pill -->
+            <div id="bench-color-bar" class="mt-1 flex flex-wrap items-center justify-center gap-2 text-[11px] text-[#57524B]"></div>
+
+            <div class="w-full mt-2.5 pt-2.5 border-t border-[#E6E0D6] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span id="bench-blend-name" class="font-editorial font-bold text-sm text-[#181715] block truncate">Unblended Vessel</span>
+                <span id="bench-notes" class="text-[11px] text-[#78746D] block truncate">Equip a Base &amp; Scent to start mixing</span>
+              </div>
+              <div id="bench-math-pill" class="font-code text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#EFECE6] text-[#181715] shrink-0">
+                Load: —
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Label Engraver + Live Formula Code -->
+          <div class="relative z-10 mt-3 flex items-center gap-2">
+            <div class="relative flex-1">
+              <input id="label-input" type="text" maxlength="22" placeholder="Name your batch label (e.g. Aloe Mint 04)" class="w-full pl-3 pr-8 py-2 rounded-xl text-xs bg-white border border-[#DCD6CB] text-[#181715] placeholder:text-[#9A948B] focus:outline-none focus:border-[#8C734B]" />
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#9A948B]">✎</span>
+            </div>
+            <button id="btn-copy-code" type="button" title="Copy Formula Code to retrieve later" class="font-code text-[11px] px-2.5 py-2 rounded-xl bg-[#EFECE6] hover:bg-[#E5DFD3] text-[#181715] border border-[#DCD6CB] shrink-0 cursor-pointer transition-colors">
+              SQ:DRAFT
+            </button>
+          </div>
+
+          <!-- Progress Bar + 4 Loadout Sockets -->
+          <div class="relative z-10 mt-3.5 space-y-1.5">
+            <div class="w-full h-2.5 rounded-full bg-[#E8E2D7] overflow-hidden p-0.5">
+              <div id="progress-fill" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: #8C734B;"></div>
+            </div>
+            <div id="slot-dock" class="grid grid-cols-4 gap-1.5 pt-1"></div>
+          </div>
+
+          <!-- One-Tap Quick Load Presets -->
+          <div class="relative z-10 mt-3.5 pt-3 border-t border-[#E6E0D6] flex flex-wrap items-center justify-between gap-2">
+            <span class="font-code text-[11px] uppercase tracking-wider text-[#78746D]">Quick Load:</span>
+            <div id="preset-row" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Sticky Kit Bag + Save / Retrieve Options Card -->
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-code text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">Ekora Multi-SKU Kit</span>
+              <div class="flex items-baseline gap-2">
+                <span id="kit-total" class="text-xl font-bold font-code">₹0</span>
+                <span id="kit-points" class="text-xs font-semibold text-[#6B7265]">+0 Ekora Pts</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="btn-save-blend" type="button" class="text-xs font-semibold text-[#8C734B] hover:underline underline-offset-4 cursor-pointer">
+                Save Blend
+              </button>
+              <button id="toggle-receipt" type="button" class="text-xs font-semibold underline underline-offset-4 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+                View 4 Options
+              </button>
+            </div>
+          </div>
+
+          <div id="receipt-drawer" class="hidden pt-2 border-t border-[var(--border)] space-y-2 text-xs"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+            <button id="btn-add-bag" type="button" disabled class="tactile-btn py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest bg-[#181715] text-[#FAF8F5] disabled:opacity-35 cursor-pointer">
+              Equip Base + Scent to Continue
+            </button>
+            <button id="btn-export-json" type="button" title="Retrieve / Copy all 4 selected options as JSON" class="tactile-btn py-3 px-3 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[#8C734B] cursor-pointer">
+              { } JSON
+            </button>
+          </div>
+          <div id="bag-toast" class="hidden text-xs text-center font-medium text-[#6B7265] bg-[#6B7265]/10 border border-[#6B7265]/30 rounded-xl py-2 px-3"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (7 cols): APOTHECARY CABINET & FULL REAL CATALOG -->
+      <main class="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6 space-y-4">
+        <div id="cabinet-header" class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[var(--border)]"></div>
+        <div id="cabinet-controls" class="space-y-3"></div>
+        <div id="cabinet-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ── RETRIEVE SAVED BLEND / FORMULA CODE MODAL ──────────────────── -->
+  <div id="retrieve-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="rounded-3xl border-2 border-[#E2DDD3] bg-[#FAF8F5] text-[#181715] max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="font-code text-[11px] uppercase tracking-widest text-[#0F766E] font-bold">Loadout Retrieval</span>
+          <h3 class="font-editorial text-lg font-bold">Retrieve Base, Scent, Colour &amp; Vessel</h3>
+        </div>
+        <button id="retrieve-close" type="button" class="text-xs font-semibold text-[#78746D] hover:text-[#181715] cursor-pointer">Close ✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl border border-[#DCD6CB] bg-white space-y-2">
+        <label for="formula-code-input" class="block text-xs font-bold">Paste Formula Code</label>
+        <div class="flex gap-2">
+          <input id="formula-code-input" type="text" placeholder="e.g. SQ:soap:2409:8004:skip-colour:167" class="flex-1 px-3 py-2 rounded-xl text-xs font-code border border-[#DCD6CB] bg-[#FAF8F5] focus:outline-none focus:border-[#0F766E]" />
+          <button id="btn-load-code" type="button" class="tactile-btn px-4 py-2 rounded-xl text-xs font-bold bg-[#0F766E] text-white cursor-pointer">
+            Retrieve
+          </button>
+        </div>
+        <p id="code-error" class="hidden text-[11px] text-[#B83B5E] font-medium"></p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-code text-[11px] uppercase tracking-wider text-[#78746D]">Saved &amp; Sample Blends</span>
+          <span class="text-[11px] text-[#78746D]">Click to load all 4 slots</span>
+        </div>
+        <div id="saved-blends-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SIDE QUEST 3-QUESTION MODAL ──────────────────────────────────── -->
+  <div id="quiz-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="rounded-3xl border-2 border-[#E2DDD3] bg-[#FAF8F5] text-[#181715] max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <span class="font-code text-[11px] uppercase tracking-widest text-[#8C734B] font-bold">Side Quest · 3-Question Matcher</span>
+        <button id="quiz-close" type="button" class="text-xs font-semibold text-[#78746D] hover:text-[#181715] cursor-pointer">Close ✕</button>
+      </div>
+      <div id="quiz-content" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    // Verified live in-stock dataset extracted from src/lib/data/products.json
+    const RAW_CATALOG = {"bases":[["21","c","Paraffin Wax Slab White Block for Candle Making, DIY Crafts, Wax Melts & Industrial Use (1 kg)","1 Kg",200,"#F3EDE0","creamy"],["790","p","Perfume Base Liquid (99% Ethanol Perfumer's Alcohol) - Professional Grade for Long Lasting Edp & Edt Making (1 kg)","100 ml",120,"#EAD7AC","clear"],["803","p","Fractionated Coconut Carrier Oil Natural Skin Moisturizer","100 ml",230,"#EAD7AC","clear"],["823","p","Pure Refined Coconut Carrier Oil (Pale Yellow)","100 ml",120,"#EAD7AC","clear"],["845","c","Rose Wax","100 G",750,"#E895A7","creamy"],["854","c","464 Soy Wax Natural Soy Wax Granule for Candle Making","1 Kg",320,"#F3EDE0","creamy"],["857","c","Soy Butter Wax","450 G",210,"#F3EDE0","creamy"],["862","c","Soy Wax White Chunk AA+","450 GM / REGULAR AA+",209,"#F3EDE0","creamy"],["932","c","Natural Coconut Wax","450 G",420,"#F3EDE0","creamy"],["943","c","100 Organic Natural Pure Beeswax Slab Yellow Ip Grade","500 G",310,"#E7B94B","creamy"],["944","c","Soy Wax White Flakes","450 G",160,"#F3EDE0","creamy"],["945","c","Paraffin Wax Pellets White Granule/ Chunks (Mix of Both)","450 G",140,"#F3EDE0","creamy"],["1262","c","Bees Wax Natural Yellow","500 G",440,"#E7B94B","creamy"],["1264","c","Transparent Gel Wax for Candle Making","1 Kg",460,"#E2F1EF","clear"],["1283","c","100% Natural Pure Beeswax Pellets White","50 G",70,"#FAF6EB","creamy"],["2376","c","Super High Density Crystal Gel Wax 1kg – Premium Clear Candle Gel Wax","1 Kg",600,"#E2F1EF","clear"],["2382","c","Soy Wax Pearl","450 G",170,"#F3EDE0","creamy"],["2384","c","Transparent Gel Wax, Gel Wax for Candle Making Used As a Container Wax DIY Candle Making Gel Wax","1 Kg",460,"#E2F1EF","clear"],["2389","c","Beeswax White Slab Ip Grade","450 G",300,"#FAF6EB","creamy"],["2393","c","Candelilla Wax Pellets","100 G",280,"#F3EDE0","creamy"],["2395","c","Soy Wax White Flakes (Not for New Candle Maker)","450 G",160,"#F3EDE0","creamy"],["2404","c","100% Organic Natural Pure Beeswax Pellets Yellow","50 G",70,"#E7B94B","creamy"],["2405","s","Transparent Soap Base","1 KG SLAB",225,"#E2F1EF","clear"],["2406","s","Goat Milk Soap Base","1 KG SLAB",225,"#F7F1E5","creamy"],["2407","s","Papaya Soap Base","1 KG SLAB",240,"#F29549","translucent"],["2408","s","Neem Tulsi Soap Base","1 KG SLAB",240,"#588157","herbal"],["2409","s","Aloevera Soap Base","1 KG SLAB",240,"#7BC47F","translucent"],["2410","s","Coffee Soap Base","1 KG SLAB",240,"#6F4E37","matte"],["2411","s","Ubtan Soap Base","1Kg",240,"#D9A74A","matte"],["2412","s","Redwine Soap Base","1Kg",240,"#7D2237","translucent"],["2413","s","Shea Butter Soap Base","1Kg",240,"#F7F1E5","creamy"],["2414","s","Rose Soap Base","1Kg",240,"#E895A7","creamy"],["2415","s","Kesar Soap Base","1Kg",240,"#E9B44C","creamy"],["2416","s","Sandal Soap Base","1Kg",240,"#D8B589","creamy"],["2417","s","Multani Mitti Soap Base","1Kg",240,"#C6A375","matte"],["2418","s","Lemon Soap Base","1Kg",240,"#F3D34A","translucent"],["2419","s","Lavender Soap Base","1Kg",240,"#B193C8","creamy"],["2420","s","Orange Soap Base","1Kg",240,"#F48436","translucent"],["2421","s","Charcoal Soap Base","1Kg",240,"#2B2B29","matte"],["2422","s","Mint Menthol Soap Base","1Kg",240,"#74C69D","translucent"],["6951e69f-b9d0-41fd-b8b1-62935fbfcb0f","p","Isopropyl Alcohol / IPA (Bubble Remover)","100ml",112,"#EAD7AC","clear"],["1a474f18-84f7-4945-9939-378382fe36cc","s","Ultra Clear Super Premium Range Soap Base","1Kg",350,"#E2F1EF","clear"],["3859","p","Benzyl Alcohol","1KG/L",619,"#EAD7AC","clear"],["5557","p","Jojoba Oil Carrier Oil","50ML",197,"#EAD7AC","clear"],["6805","p","Rose Water Premium","1 KG",1186,"#E895A7","creamy"],["7367","p","Sweet Almond Oil","100ML",167,"#EAD7AC","clear"],["6808","p","Rose Water Regular","1 KG",475,"#E895A7","creamy"],["4345","p","Ceteyl Alcohol","500G/L",491,"#EAD7AC","clear"],["6337","p","Perfume Solvents Matinol Perfume Base (Perfume Base)","500 ML",204,"#EAD7AC","clear"]],"oils":[["3080","Tea Tree EO Natural (Australian)","r",1,210,"15ml","Pure steam-distilled EO","E"],["3077","Honey and Milk for Soap, Lotion, Shampoo, Bases and Other Cosmetic","s",1,120,"15ml","Concentrated oil","S"],["3069","Milk Soap","w",1,120,"15ml","Concentrated oil","S"],["3046","Natural Lemon EO","r",1,195,"15ml","Pure steam-distilled EO","E"],["2899","Cactus Blossom Candle","w",0,120,"15ml","Concentrated oil","F"],["2840","Frangipani for Cosmetic and Soap","w",1,120,"15ml","Concentrated oil","S"],["2757","Lavender Vanilla","l",1,120,"15ml","Concentrated oil","S"],["2751","Apple Cinnamon","s",1,1650,"15ml","Concentrated oil","S"],["2748","Tuberose Candle & Cosmetic (Cold Process Stable)","l",1,3900,"15ml","Concentrated oil","S"],["2719","Neroli","l",1,4200,"15ml","Concentrated oil","S"],["2709","Ladoo Sweet Mithaee (Premium Fine Indian Sweet –","w",1,550,"15ml","Concentrated oil","S"],["2704","Cherry Silk","w",1,350,"15ml","Concentrated oil","S"],["2703","Tickless Berry","s",1,700,"15ml","Concentrated oil","S"],["247","Turmeric Root EO","w",1,190,"50 ml","Pure steam-distilled EO","E"],["404","Sandalwood EO","w",1,320,"15 ml","Pure steam-distilled EO","E"],["405","Chamomile Roman EO","l",1,3250,"50 ml","Pure steam-distilled EO","E"],["406","Cinnamon Leaf EO","w",1,280,"50 ml","Pure steam-distilled EO","E"],["407","Cinnamon Bark EO","w",1,280,"50 ml","Pure steam-distilled EO","E"],["408","Clove Leaf EO","w",1,140,"50 ml","Pure steam-distilled EO","E"],["409","Grapefruit Pink EO","r",1,280,"50 ml","Pure steam-distilled EO","E"],["410","Jatamansi","w",1,2700,"50 ml","Pure steam-distilled EO","E"],["411","May Chang","r",1,410,"50 ml","Pure steam-distilled EO","E"],["412","Melissa EO","w",1,550,"50 ml","Pure steam-distilled EO","E"],["413","Myrrh EO","w",1,850,"50 ml","Pure steam-distilled EO","E"],["414","Oregano EO","r",1,270,"50 ml","Pure steam-distilled EO","E"],["795","Palmarosa EO","w",1,170,"50 ml","Pure steam-distilled EO","E"],["416","Pine EO","w",1,60,"50 ml","Pure steam-distilled EO","E"],["417","Rose Geranium EO","l",1,900,"50 ml","Pure steam-distilled EO","E"],["418","Rosewood","l",1,750,"50 ml","Pure steam-distilled EO","E"],["420","Sage Oil","r",1,650,"50 ml","Pure steam-distilled EO","E"],["421","Thyme EO","r",1,280,"50 ml","Pure steam-distilled EO","E"],["422","Sage","r",1,650,"50 ml","Pure steam-distilled EO","E"],["423","Nutmeg EO","w",1,500,"50 ml","Pure steam-distilled EO","E"],["424","Manuka EO","w",1,500,"50 ml","Pure steam-distilled EO","E"],["425","Frankincense","w",1,500,"50 ml","Pure steam-distilled EO","E"],["426","Labdanum EO","w",1,1300,"50 ml","Pure steam-distilled EO","E"],["427","Sandalwood EO , Natural & Undiluted Oil for Skin Care & Hair Care Cosmetic Grade EO","w",1,320,"15 ml","Pure steam-distilled EO","E"],["428","Mandarin EO","r",1,370,"50 ml","Pure steam-distilled EO","E"],["429","Marjoram EO","w",1,500,"50 ml","Pure steam-distilled EO","E"],["432","Jasmine Grandiflorum EO","l",1,1850,"50 ml","Pure steam-distilled EO","E"],["433","Nagarmotha EO","w",1,1100,"50 ml","Pure steam-distilled EO","E"],["434","Rose EO","l",1,850,"50 ml","Pure steam-distilled EO","E"],["436","Neroli EO","l",1,750,"50 ml","Pure steam-distilled EO","E"],["437","Saffron EO","w",1,2450,"50 ml","Pure steam-distilled EO","E"],["439","Chamomile Blue EO","l",1,1800,"50 ml","Pure steam-distilled EO","E"],["440","Star Anise EO","w",1,460,"50 ml","Pure steam-distilled EO","E"],["441","Spearmint EO","r",1,260,"50 ml","Pure steam-distilled EO","E"],["442","Jasminum Grandiflorum EO","l",1,1850,"50 ml","Pure steam-distilled EO","E"],["443","Helichrysum EO","w",1,650,"50 ml","Pure steam-distilled EO","E"],["444","Ginger EO","w",1,850,"50 ml","Pure steam-distilled EO","E"],["445","Garlic EO","w",1,1000,"50 ml","Pure steam-distilled EO","E"],["446","Frangipani EO","l",1,650,"50 ml","Pure steam-distilled EO","E"],["447","Fir Needle EO","w",1,380,"50 ml","Pure steam-distilled EO","E"],["448","Fennel EO","w",1,500,"50 ml","Pure steam-distilled EO","E"],["449","Dill EO","w",1,460,"50 ml","Pure steam-distilled EO","E"],["450","Cypress EO","w",1,320,"50 ml","Pure steam-distilled EO","E"],["451","Curry Leaf EO","w",1,1100,"50 ml","Pure steam-distilled EO","E"],["452","Coriander EO","w",1,750,"50 ml","Pure steam-distilled EO","E"],["453","Coffee EO","s",1,700,"50 ml","Pure steam-distilled EO","E"],["454","Clary Sage EO","r",1,460,"50 ml","Pure steam-distilled EO","E"],["455","Citronella EO","r",1,180,"50 ml","Pure steam-distilled EO","E"],["456","Carrot Seed EO","w",1,550,"50 ml","Pure steam-distilled EO","E"],["457","Cardamom EO","w",1,1200,"50 ml","Pure steam-distilled EO","E"],["458","Calendula EO","w",1,270,"50 ml","Pure steam-distilled EO","E"],["459","Camphor EO","r",1,80,"100 ml","Pure steam-distilled EO","E"],["460","Cajeput EO","w",1,230,"50 ml","Pure steam-distilled EO","E"],["461","Blue Tansy EO","w",1,1100,"10 ml","Pure steam-distilled EO","E"],["462","Black Pepper EO","w",1,650,"50 ml","Pure steam-distilled EO","E"],["463","Bay Leaf EO","w",1,320,"50 ml","Pure steam-distilled EO","E"],["464","Basil Sweet EO","r",1,650,"50 ml","Pure steam-distilled EO","E"],["465","Basil EO","r",1,650,"50 ml","Pure steam-distilled EO","E"],["466","Wintergreen EO","w",1,170,"50 ml","Pure steam-distilled EO","E"],["467","Anise EO","w",1,280,"50 ml","Pure steam-distilled EO","E"],["468","Turmeric Leaf EO","w",1,230,"50 ml","Pure steam-distilled EO","E"],["469","Ajowain","w",1,230,"50 ml","Pure steam-distilled EO","E"],["470","Vetiver EO","w",1,450,"15 ml","Pure steam-distilled EO","E"],["471","Vanilla EO","s",1,320,"15 ml","Pure steam-distilled EO","E"],["473","Cedarwood EO","w",1,110,"15 ml","Pure steam-distilled EO","E"],["474","Ylang Ylang EO","l",1,170,"15 ml","Pure steam-distilled EO","E"],["475","Bergamot EO","r",1,180,"15 ml","Pure steam-distilled EO","E"],["478","Patchouli Dark EO","w",1,190,"15 ml","Pure steam-distilled EO","E"],["479","Juniper Berry EO","s",1,190,"15 ml","Pure steam-distilled EO","E"],["480","Grapefruit","r",1,190,"15 ml","Pure steam-distilled EO","E"],["481","Clove Bud EO","w",1,190,"15 ml","Pure steam-distilled EO","E"],["482","Orange EO","r",1,130,"15 ml","Pure steam-distilled EO","E"],["483","Eucalyptus Oil Origin India 100% Pure Distilled EO Pure and Natural","r",1,150,"15 ml","Pure steam-distilled EO","E"],["484","Lime EO","r",1,280,"15 ml","Pure steam-distilled EO","E"],["486","Lemongrass EO","r",1,180,"15 ml","Pure steam-distilled EO","E"],["487","Lavender EO","l",1,180,"15 ml","Pure steam-distilled EO","E"],["488","Tea Tree EO","r",1,190,"15 ml","Pure steam-distilled EO","E"],["489","Rosemary EO","l",1,190,"15 ml","Pure steam-distilled EO","E"],["490","Peppermint EO","w",1,180,"15 ml","Pure steam-distilled EO","E"],["491","Ladoo Sweet Mithai","l",1,109,"15 ml","bergamot and lemon ess · rose · vanilla","S"],["492","Pure Desire","l",0,109,"15 ml","bergamot and black pep · jasmine and rose · vanilla","F"],["493","Lavender Vanilla","l",1,109,"15 ml","fresh lavender buds an · creamy vanilla absolut · smooth sandalwood and ","S"],["494","Sea Salt","r",1,109,"15 ml","citrusy bergamot and f · lavender and eucalyptu · smooth cedarwood","S"],["495","Pure Orange","r",1,109,"15 ml","juicy orange zest and  · velvety orange blossom · creamy sandalwood and ","S"],["496","Mahogany Teakwood","l",1,109,"15 ml","bergamot and lemon ess · lavender and geranium · mahogany","S"],["497","Apple Cinnamon","w",1,109,"15 ml","juicy apple and citrus · rich cinnamon and a hi · smooth vanilla and soo","S"],["498","Ice Cool","l",1,109,"15 ml","bergamot · lavender · cedarwood","S"],["499","Blue Ocean","r",1,109,"15 ml","citrusy bergamot and a · lavender and eucalyptu · cedarwood","S"],["500","Insignia","l",1,109,"15 ml","bergamot and lemon · lavender and geranium · vanilla","S"],["501","Silky Sun","l",1,109,"15 ml","bergamot · jasmine · vanilla","S"],["502","Inter Pool","l",1,109,"15 ml","citrusy bergamot and a · floral lavender and po · smooth sandalwood","S"],["503","Dove Strong","l",1,109,"15 ml","bergamot and lavender · jasmine and rose · vanilla","S"],["504","Mimosa & Mandarin","r",1,109,"15 ml","mandarin orange and gr · the sweet · smooth sandalwood","S"],["505","White Linen","l",1,109,"15 ml","citrusy bergamot and l · jasmine · musk","S"],["506","Masala Chai","l",1,109,"15 ml","bergamot · cinnamon · vanilla","S"],["507","Arctic Breeze","r",1,109,"15 ml","citrusy bergamot and l · floral notes of lavend · cedarwood","S"],["508","French Lilac","l",1,109,"15 ml","green floral notes and · lilac · sandalwood","S"],["509","Hazelnut Coffee","s",1,109,"15 ml","bergamot and citrus · smooth · vanilla","S"],["510","Gili Mitti","l",1,109,"15 ml","bergamot and lemon · jasmine and rose · sandalwood","S"],["511","Bamboo Leaf","l",1,109,"15 ml","green tea and bergamot · bamboo leaf · musk","S"],["512","Moringa Drumstick Flower","l",1,109,"15 ml","green tea and citrus n · the delicate · smooth sandalwood","S"],["513","Amber Noir","l",1,109,"15 ml","bergamot and black pep · jasmine and orange blo · amber","S"],["514","Apple Pie","s",1,109,"15 ml","crisp apple and citrus · sweet cinnamon · vanilla","S"],["515","Russian Leather","s",1,109,"15 ml","bergamot and black pep · leather · vanilla","S"],["516","Green Tea & Lemon","r",1,109,"15 ml","citrusy lemon zest and · the delicate · smooth","S"],["517","Lush Bomb","l",1,109,"15 ml","bergamot and lemon · jasmine and rose · vanilla","S"],["518","Vetiver","w",1,109,"15 ml","crisp · the herbaceous · smooth woods and a hin","S"],["519","Vanilla Spc","s",1,109,"15 ml","sweet · rich · smooth","S"],["520","Lavender Kashmir","l",1,109,"15 ml","bergamot and lemon ess · lavender absolute · vanilla","S"],["521","Japanese Cherry Blossom","l",1,109,"15 ml","bergamot and green tea · jasmine and rose · sandalwood and musk","S"],["522","Ameer Al Oudh","l",1,109,"15 ml","bergamot and saffron · the richness of oudh · sandalwood","S"],["523","Pumpkin Pie","s",1,109,"15 ml","bergamot and orange es · rich pumpkin · vanilla","S"],["524","Frangipani","l",1,109,"15 ml","citrusy bergamot and g · the lush · smooth sandalwood","S"],["525","English Oakmoss","l",1,109,"15 ml","bergamot and lemon · the richness of oakmos · sandalwood","S"],["526","Sensual Amber","l",1,109,"15 ml","bergamot and mandarin · jasmine and orange blo · amber","S"],["527","Fun Loving","l",1,109,"15 ml","bergamot · jasmine · vanilla","S"],["528","Saffron Cedar","l",1,109,"15 ml","bergamot and lemon · the precious · cedarwood","S"],["529","Mango Punch","l",1,109,"15 ml","juicy pineapple · luscious mango · creamy vanilla","S"],["530","Peach Coconut","l",1,109,"15 ml","succulent peach and ci · lush coconut milk and  · creamy vanilla","S"],["531","Morning Flower","l",1,109,"15 ml","bergamot and lemon · jasmine and rose · sandalwood and vanilla","S"],["532","Cardamom & Saffron","w",1,109,"15 ml","green cardamom · the subtle · smooth sandalwood","S"],["533","French Oak","l",0,109,"15 ml","bergamot and black pep · lavender and geranium · vanilla","F"],["534","Silky Musk","l",0,109,"15 ml","bergamot and mandarin · jasmine and orange blo · musk","F"],["535","Aloe Vera","l",0,109,"15 ml","Aloe Vera · White Tea · White Musk","F"],["538","Green Apple","l",0,109,"15 ml","juicy green apple · floral notes of rose a · smooth woods","F"],["539","Ginger & Lime","r",0,109,"15 ml","fresh lime zest · spicy ginger · smooth sandalwood","F"],["540","Cucumber","l",0,109,"15 ml","Fresh Cucumber · Water Accord · White Musk","F"],["541","Black Oudh","l",0,109,"15 ml","bergamot and black pep · lavender and rose · agarwood","F"],["542","Honeysuckle & Peach","l",0,109,"15 ml","bergamot and green tea · honeysuckle · vanilla","F"],["543","Nargis Flower","l",0,109,"15 ml","Nargis (Narcissus) · White Tuberose · White Musk","F"],["544","Gardenia & White Peach","l",0,109,"15 ml","citrusy bergamot and g · lush gardenia · creamy sandalwood","F"],["545","Pink Sand","l",0,109,"15 ml","bergamot and citrus · jasmine and rose · vanilla","F"],["546","Dewberry","l",0,109,"15 ml","bergamot and green lea · dewberry · vanilla","F"],["547","Mix Fruit 101","l",0,109,"15 ml","bergamot · peach · vanilla","F"],["548","Kiwi Fig","l",1,109,"15 ml","green kiwi and citrusy · succulent fig and flor · smooth sandalwood and ","S"],["549","Sea Breeze","r",0,109,"15 ml","Ozone Accord · Aquatic Accord · Light Musk","F"],["550","Patchouli","w",0,109,"15 ml","bergamot and lemon · the depth of patchouli · cedarwood","F"],["551","Coffee Bean","s",0,109,"15 ml","bergamot and lemon ess · rich · vanilla absolute","F"],["552","Choco Musk","l",0,109,"15 ml","bergamot and orange · luscious chocolate · musk","F"],["553","Real Lemon","r",0,109,"15 ml","citrusy lemon zest and · a delicate balance of  · smooth musk and subtle","F"],["554","Green Tea","l",0,109,"15 ml","Green Tea · White Tea · White Musk","F"],["555","Strawberry","l",0,109,"15 ml","citrusy bergamot and g · juicy strawberry · creamy vanilla","F"],["556","White Lily","l",0,109,"15 ml","bergamot and green tea · the pure · smooth sandalwood","F"],["557","White Musk","l",0,109,"15 ml","bergamot and lemon · the creamy richness of · musk","F"],["558","White Soap","l",1,109,"15 ml","citrusy bergamot and g · velvety soft rose peta · smooth sandalwood","S"],["560","Lavender Yardle","l",0,109,"15 ml","fresh bergamot and gre · the star of the show · smooth sandalwood","F"],["561","Sandalwood & Saffron","w",0,109,"15 ml","bergamot and lemon · the smooth · vanilla and musk","F"],["562","Kesar","l",0,109,"15 ml","bergamot and lemon · the richness of saffro · vanilla","F"],["563","Citrus Fruit","s",0,109,"15 ml","bergamot and lemon ess · a delicate balance of  · musk and vanilla","F"],["564","Gentleman's Tonic","l",0,109,"15 ml","Bergamot · Aromatic Lavender · Warm Amber","F"],["565","Red Wine","s",0,109,"15 ml","bergamot and blackcurr · plum · smooth vanilla","F"],["566","Sandal Florence","l",0,109,"15 ml","bergamot and lemon · the luscious essence o · sandalwood","F"],["567","Papaya","l",0,109,"15 ml","fresh green notes and  · lush tropical florals  · smooth musk","F"],["568","Apple","l",0,109,"15 ml","Crisp Apple · Apple Blossom · White Musk","F"],["569","Real Rose","l",0,109,"15 ml","bergamot and green tea · a lush · smooth sandalwood","F"],["571","Spanish Kesar","l",0,109,"15 ml","bergamot and lemon · the rich · vanilla","F"],["572","Jasmine Flower","l",0,109,"15 ml","green tea and bergamot · jasmine sambac · sandalwood","F"],["573","Rose Bulgarian","l",0,109,"15 ml","Bulgarian Rose Absolut · Damask Rose · White Musk","F"],["574","Neem & Tulsi","r",0,109,"15 ml","bergamot and lemon · the sacred essence of  · sandalwood and musk","F"],["575","Honey & Milk","s",1,109,"15 ml","bright citrus and gree · rich · smooth sandalwood and ","S"],["576","Golden Women","l",0,109,"15 ml","bergamot · jasmine · vanilla","F"],["577","Iris Lime","r",0,109,"15 ml","citrusy lime and green · the velvety softness o · smooth sandalwood","F"],["578","Lavender","l",0,109,"15 ml","French Lavender · Lavender Heart · White Musk","F"],["579","Diced Pineapple","w",1,109,"15 ml","Fresh Pineapple · Coconut Water · White Musk","S"],["580","Strawberry Lush","l",1,109,"15 ml","fresh green notes and  · lush strawberry · smooth vanilla","S"],["581","Cherry Blossom","l",1,109,"15 ml","bergamot and green tea · cherry blossom absolut · sandalwood","S"],["582","Orchid Bouquet","l",1,109,"15 ml","White Orchid · Orchid Heart · White Musk","S"],["583","Roasted Coffee","s",1,109,"15 ml","bergamot and citrus · smooth · rich","S"],["584","Musk Gold","l",1,109,"15 ml","bergamot and mandarin · jasmine and orange blo · musk","S"],["585","Jasmine Knight","l",1,109,"15 ml","bergamot and green tea · jasmine sambac · vanilla","S"],["586","Fresh Oudh","l",0,109,"15 ml","bergamot and lemon · the richness of rose a · oudh","F"],["587","Cactus Blossom","l",0,109,"15 ml","bergamot and lemon ess · jasmine and orange blo · vanilla","F"],["588","Midnight Blue Citrus","l",0,109,"15 ml","bergamot and lemon ess · lavender and geranium · cedarwood and musk","F"],["589","Butterfly","l",0,109,"15 ml","Floral Burst · Butterfly Bush · White Musk","F"],["590","Temple","l",0,109,"15 ml","bergamot and lemon · jasmine and rose · sandalwood","F"],["591","Rose Candle","l",0,109,"15 ml","bergamot and lemon · jasmine and orange blo · vanilla","F"],["592","Mulberry Vanilla","l",0,109,"15 ml","succulent mulberry and · velvety rose and jasmi · vanilla absolute","F"],["593","Lavender Florence","l",0,109,"15 ml","bergamot and lemon ess · the sweetness of laven · vanilla","F"],["594","Vanilla","l",0,109,"15 ml","bergamot and lemon · rich · smooth sandalwood","F"],["595","Orange & Cinnamon","r",0,109,"15 ml","Sweet Orange · Clove Bud · Vanilla","F"],["596","Clean Ocean","r",0,109,"15 ml","citrusy grapefruit and · lavender and eucalyptu · smooth cedarwood","F"],["597","Bubble Gum","l",0,109,"15 ml","juicy fruit notes and  · floral hints and cream · smooth musk and rich a","F"],["598","New Aqua Fresh","r",0,109,"15 ml","citrusy bergamot and g · a delicate balance of  · musk","F"],["599","Strawberry Kiwi","s",0,109,"15 ml","Concentrated oil","F"],["600","Acquadi Men","w",0,109,"15 ml","Concentrated oil","F"],["601","Coffee Chocolate","s",0,109,"15 ml","Concentrated oil","F"],["602","Rose Vanilla","l",0,109,"15 ml","Concentrated oil","F"],["603","Peony Blossom","l",0,109,"15 ml","Concentrated oil","F"],["604","Tickless Berry","s",0,109,"15 ml","Concentrated oil","F"],["605","Cherry Silk","w",0,109,"15 ml","Concentrated oil","F"],["611","Neroli","l",0,109,"15 ml","Concentrated oil","F"],["612","Nag Champa","w",0,109,"15 ml","Concentrated oil","F"],["614","Twilight Bloom","w",0,109,"15 ml","Concentrated oil","F"],["617","Dipropylene Glycol High Purity Solvent for Fragrance Oil (Candle & Wax Melt Grade)","w",0,109,"500 GM","Concentrated oil","F"],["621","Winter Breeze","r",1,109,"15 ml","Concentrated oil","S"],["623","White Oudh","w",1,109,"15 ml","Concentrated oil","S"],["624","Vanilla Straight","s",1,109,"15 ml","Concentrated oil","S"],["626","Vanilla Bread","s",1,109,"15 ml","Concentrated oil","S"],["627","Vanilla Ice Cream","s",1,109,"15 ml","Concentrated oil","S"],["628","Tobacco Oudh","w",1,109,"15 ml","Concentrated oil","S"],["629","Tuberose","l",1,109,"15 ml","Concentrated oil","S"],["630","Teak Wood","w",1,109,"15 ml","Concentrated oil","S"],["631","Strawberry Spc","s",1,109,"15 ml","Concentrated oil","S"],["632","Sweet Patchouli","w",1,109,"15 ml","Concentrated oil","S"],["633","Spicy Bergamot","r",1,109,"15 ml","Concentrated oil","S"],["634","Sandalwood Dreams","w",1,109,"15 ml","Concentrated oil","S"],["635","Sandalwood","w",1,109,"15 ml","Concentrated oil","S"],["638","Rose Musk","l",1,109,"15 ml","Concentrated oil","S"],["639","Rosemary Sage","l",1,109,"15 ml","Concentrated oil","S"],["640","Rose Eco +","l",1,109,"15 ml","Concentrated oil","S"],["641","Pumpkin Spice","w",1,109,"15 ml","Concentrated oil","S"],["642","Rose Crystal","l",1,109,"15 ml","Concentrated oil","S"],["643","Pomegranate","w",1,109,"15 ml","Concentrated oil","S"],["646","Oudh Straight","w",1,109,"15 ml","Concentrated oil","S"],["647","Orange","r",1,109,"15 ml","Concentrated oil","S"],["648","Orange Clove","r",1,109,"15 ml","Concentrated oil","S"],["649","Orange Vanilla","r",1,109,"15 ml","Concentrated oil","S"],["651","Mountain Cedar","w",1,109,"15 ml","Concentrated oil","S"],["653","Morning Rose","l",1,109,"15 ml","Concentrated oil","S"],["656","Monsoon Vetiver","w",1,109,"15 ml","Concentrated oil","S"],["657","Mango Flora","s",1,109,"15 ml","Concentrated oil","S"],["658","Mango Coconut CR Me","s",1,109,"15 ml","Concentrated oil","S"],["659","Mandarin Mimosa","r",1,109,"15 ml","Concentrated oil","S"],["660","Lavender Straight","l",1,109,"15 ml","Concentrated oil","S"],["661","Lavender Tobacco","l",1,109,"15 ml","Concentrated oil","S"],["663","Lavender Afternoon","l",1,109,"15 ml","Concentrated oil","S"],["664","Lavender Driftwood","l",1,109,"15 ml","Concentrated oil","S"],["665","Jasmine","l",1,109,"15 ml","Concentrated oil","S"],["667","Herb Tea","w",1,109,"15 ml","Concentrated oil","S"],["668","Ginger Bread","w",1,109,"15 ml","Concentrated oil","S"],["671","Geranium Saffron","l",1,109,"15 ml","Concentrated oil","S"],["672","Geeli Mitti","w",1,109,"15 ml","Concentrated oil","S"],["673","Fresh Watermelon","r",1,109,"15 ml","Concentrated oil","S"],["675","Eucalyptus Mint","r",1,109,"15 ml","Concentrated oil","S"],["677","Frankincense Resin","w",1,109,"15 ml","Concentrated oil","S"],["680","Dark Rose","l",1,109,"15 ml","Concentrated oil","S"],["681","Coconut","s",1,109,"15 ml","Concentrated oil","S"],["682","Cranberry Apple","s",1,109,"15 ml","Concentrated oil","S"],["683","Carribean Saffron","w",1,109,"15 ml","Concentrated oil","S"],["684","Cocoa Butter","w",1,109,"15 ml","Concentrated oil","S"],["685","Bois De Rose","l",1,109,"15 ml","Concentrated oil","S"],["687","Blue Spruce","w",1,109,"15 ml","Concentrated oil","S"],["688","Autumn Leaves","w",1,109,"15 ml","Concentrated oil","S"],["689","Banana Pie","s",1,109,"15 ml","Concentrated oil","S"],["690","Blackberry Forest","s",1,109,"15 ml","Concentrated oil","S"],["692","Agarwood and Gaiac","w",1,109,"15 ml","Concentrated oil","S"],["693","Apple Harvest","s",1,109,"15 ml","Concentrated oil","S"],["716","Vetiver Standard","w",0,109,"15 ml","Concentrated oil","F"],["719","Japanese Cherry Blossom Cosmetics","l",1,109,"15 ml","Concentrated oil","S"],["720","Ameer Al Oudh Cosmetic","w",1,109,"15 ml","Concentrated oil","S"],["721","Fresh Oudh Candle","r",0,109,"15 ml","Concentrated oil","F"],["724","Cactus Blossom Candle","w",0,109,"15 ml","Concentrated oil","F"],["725","Sensual Amber Cosmetic","w",1,109,"15 ml","Concentrated oil","S"],["726","Fun Loving Cosmetic","w",1,109,"15 ml","Concentrated oil","S"],["728","Butterfly Candle","w",0,109,"15 ml","Concentrated oil","F"],["735","Temple Candle","w",0,109,"15 ml","Concentrated oil","F"],["744","Black Oudh Inc","w",0,109,"15 ml","Concentrated oil","F"],["749","Dewberry Hr","s",0,109,"15 ml","Concentrated oil","F"],["750","Mulberry Vanilla Candle","s",0,109,"15 ml","Concentrated oil","F"],["754","Orange & Cinnamon Cd Candle","r",0,109,"15 ml","Concentrated oil","F"],["755","Patchouli Solid Deo","w",0,109,"15 ml","Concentrated oil","F"],["767","Kesar Inc","w",0,109,"15 ml","Concentrated oil","F"],["768","Citrus Fruit Fm","r",0,109,"15 ml","Concentrated oil","F"],["769","Gentlemens Tonic","w",0,109,"15 ml","Concentrated oil","F"],["772","Papaya Sk","w",0,109,"15 ml","Concentrated oil","F"],["779","Neem & Tulsi Ntg","w",0,109,"15 ml","Concentrated oil","F"],["780","Honey and Milk","s",0,109,"15 ml","Concentrated oil","F"],["783","Lavender Gb","l",0,109,"15 ml","Concentrated oil","F"],["826","Vanilla Mt","s",0,109,"15 ml","Concentrated oil","F"],["8001","Amber Driftwood","w",1,109,"15 ml","Ocean sea spray · Weathered coastal drif · Warm golden amber","S"],["8002","Americano","s",1,109,"15 ml","Freshly roasted espres · Deep Arabica dark roas · Roasted hazelnut","S"],["8003","Warm Banana Bread","s",1,109,"15 ml","Caramelized ripe banan · Crushed walnuts · Warm bakery dough","S"],["8004","Bergamot Mint","r",1,109,"15 ml","Sparkling Calabrian be · Crisp peppermint sprig · Blonde cedarwood","S"],["8005","Beach Blast","r",1,109,"15 ml","Crisp marine ozone · Sun-warmed sand · Salted driftwood","S"],["8006","Lush Blackcurrant","s",1,109,"15 ml","Tart dark blackcurrant · Green cassis buds · White cedarwood","S"],["8007","Blueberry Cream","s",1,109,"15 ml","Ripe plump blueberries · Sweet whipped double c · Graham cracker crust","S"],["8008","Golden Campaka","l",1,109,"15 ml","Exotic neroli · Velvety golden champa  · Mysore sandalwood","S"],["8009","Creamy Cappuccino","s",1,109,"15 ml","Fresh brewed espresso · Dusted cocoa powder · Creamy vanilla syrup","S"],["8010","Salted Caramel","s",1,109,"15 ml","Spun golden sugar · Melted butter toffee · Rich Madagascar vanill","S"],["8011","Caramel Oud","w",1,109,"15 ml","Burnt caramel · Smoky Cambodian agarwo · Warm amber resin","S"],["8012","Cinnamon Spiced Tea","w",1,109,"15 ml","Crushed Ceylon cinnamo · Robust Assam black tea · Warm amber","S"],["8013","Artisanal Cold Brew","s",1,109,"15 ml","Chilled Colombian coff · Slow-steeped Arabica b · Tonka bean","S"],["8014","Sparkling Cranberry Punch","s",1,109,"15 ml","Tart crimson cranberri · Red currant · White musk","S"],["8015","Crisp Champagne","r",1,109,"15 ml","Effervescent champagne · White nectarine · Clean woods","S"],["8016","Crushed Wild Mint","r",1,109,"15 ml","Fresh garden spearmint · Crushed green herbs · Dewy garden moss","S"],["8017","Dark Amber","w",1,109,"15 ml","Smoky bergamot · Rich labdanum · Deep Baltic amber","S"],["8018","English Pear & Freesia","s",1,109,"15 ml","Juicy King William pea · Delicate white freesia · Patchouli leaf","S"],["8019","Deep Forest Walk","w",1,109,"15 ml","Crisp pine needles · Blue spruce · Rich cedar bark","S"],["8020","Green Bamboo","r",1,109,"15 ml","Fresh-cut green bamboo · White water lotus · Blonde woods","S"],["8021","Honeysuckle & White Tea","l",1,109,"15 ml","Golden honeysuckle nec · Silky white tea leaves · Soft sandalwood","S"],["8022","Imperial Indian Mogra","l",1,109,"15 ml","Fresh dewy Arabian jas · Intoxicating Indian Mo · Mysore sandalwood","S"],["8023","Royal Kasturi Musk","w",1,109,"15 ml","Saffron threads · Traditional Kasturi mu · Precious sandalwood","S"],["8024","Italian Lemon Zest","r",1,109,"15 ml","Sun-ripened Amalfi lem · Sparkling lemongrass · Clean cedarwood","S"],["8025","Fluffy Marshmallow","s",1,109,"15 ml","Powdered sugar · Whipped marshmallow cr · Madagascar vanilla bea","S"],["8026","Moroccan Mint Tea","r",1,109,"15 ml","Cool garden spearmint · Steeping green tea lea · Sugarcane","S"],["8027","Moroccan Oud","w",1,109,"15 ml","Cardamom pods · Deep Moroccan agarwood · Labdanum resin","S"],["8028","Sacred Nag Champa","w",1,109,"15 ml","Exotic plumeria · Pure sandalwood paste · Dark patchouli","S"],["8029","Sacred Olibanum","w",1,109,"15 ml","Sun-bleached resin tea · Pure Somalian frankinc · Sacred cedarwood","S"],["8030","Oriental Musk","w",1,109,"15 ml","Spiced mandarin · Cashmere musk · Sandalwood","S"],["8031","Tropical Passion Fruit","s",1,109,"15 ml","Tart purple passion fr · Juicy mango pulp · Coconut sugar","S"],["8032","Pink Peony & Amber","l",1,109,"15 ml","Blooming pink peonies · White jasmine petals · Warm glowing amber","S"],["8033","Sun-Ripened Peach Mango","s",1,109,"15 ml","Sweet Georgia peach · Tangerine zest · Vanilla cream","S"],["8034","Pistachio Gelato","s",1,109,"15 ml","Roasted Italian pistac · Whipped double cream · Sweet gelato cream","S"],["8035","Raatrani","l",1,109,"15 ml","Night-blooming cestrum · Intoxicating Queen of  · Mysore sandalwood","S"],["8036","Wild Red Berries","s",1,109,"15 ml","Wild forest strawberri · Red cranberry · Sugar crystals","S"],["8037","Red Currant & Thyme","s",1,109,"15 ml","Tart red currants · Garden thyme sprig · White birch wood","S"],["8038","Sandalwood & Cinnamon","w",1,109,"15 ml","Freshly ground Ceylon  · Mysore sandalwood · Vanilla absolute","S"],["8039","English Sweet Pea","l",1,109,"15 ml","Sweet pea blossom · White freesia · Sheer musk","S"],["8040","Sweet Tobacco & Honey","w",1,109,"15 ml","Bergamot zest · Cured pipe tobacco lea · Smoked tonka bean","S"],["8041","Tropical Oasis","s",1,109,"15 ml","Chilled coconut water · Lush plumeria petals · Sunlit driftwood","S"],["8042","Pure White Tea","r",1,109,"15 ml","Italian mandarin · Night-blooming jasmine · Clean cedarwood","S"],["8043","White Tea & Wild Berries","s",1,109,"15 ml","White tea leaves · Plump blueberries · Clean cedarwood","S"],["8044","Wild Blueberry Honey","s",1,109,"15 ml","Wild forest blueberrie · Blackberry compote · Natural beeswax","S"],["8045","Temple Oudh Incense","w",1,109,"15 ml","Frankincense smoke · Precious agarwood (oud · Somalian myrrh","S"],["8046","Amber Wood","w",1,109,"15 ml","Bergamot zest · Cedarwood heart · Rich golden amber","S"]],"colours":[["86","Yellow","#fbc02d","Y","C",1,0,[["86","10g",110]]],["86","Orange","#f57c00","O","C",1,0,[["86","10g",110]]],["86","Green","#2e7d32","G","C",1,0,[["86","10g",110]]],["86","Purple","#7b1fa2","P","C",1,0,[["86","10g",110]]],["86","Sapphire Blue","#0d47a1","B","C",1,0,[["86","10g",110]]],["86","Pink","#e91e63","K","C",1,0,[["86","10g",110]]],["86","Sky Blue","#00bcd4","B","C",1,0,[["86","10g",110]]],["86","Red","#d32f2f","R","C",1,0,[["86","10g",110]]],["86","Sunny Yellow","#ffeb3b","Y","C",1,0,[["86","10g",110]]],["86","Brown Black","#263238","O","C",1,0,[["86","10g",110]]],["386","Deep Crimson Red","#b71c1c","R","S",0,1,[["386","25ml",140]]],["386","Intense Royal Blue","#1565c0","B","S",0,1,[["386","25ml",140]]],["386","Vivid Tangelo Orange","#e65100","O","S",0,1,[["386","25ml",140]]],["386","Rich Regal Purple","#6a1b9a","P","S",0,1,[["386","25ml",140]]],["386","Deep Lush Green","#1b5e20","G","S",0,1,[["386","25ml",140]]],["386","Radiant Golden Yellow","#fbc02d","Y","S",0,1,[["386","25ml",140]]],["386","Intense Fuchsia Pink","#c2185b","K","S",0,1,[["386","25ml",140]]],["386","Rich Cocoa Brown","#4e342e","O","S",0,1,[["386","25ml",140]]],["1215","Chocolate Brown","#4e342e","O","C",1,0,[["1249","20g",145],["1257","10ml",145],["ea9a6b49-26fa-4b4e-a58b-dae7c7a8b9e7","50ml",154],["2e89b9bf-1b37-4dd7-9c42-527ebaab5182","100ml",273],["8ec14ffd-94d7-4cfa-a032-3b2e8f8d794d","250ml",490],["1215","500g",650],["0c710b52-8171-4356-9498-a46e2b9ea64e","500ml",865],["b3a17e97-5340-4e50-8599-c8048d15ed43","1l",1586]]],["1215","Ruby Red","#b71c1c","R","C",1,0,[["1249","20g",145],["1215","500g",650]]],["1215","Lovely Pink","#f06292","K","C",1,0,[["1249","20g",145],["1215","500g",650]]],["1215","Pumpkin Orange","#ff7043","O","C",1,0,[["1249","20g",145],["1257","10ml",145],["1215","500g",650]]],["1215","Royal Violet","#512da8","P","C",1,0,[["1249","20g",145],["1257","10ml",145],["1215","500g",650]]],["1215","Sunshine Yellow","#fff176","Y","C",1,0,[["1249","20g",145],["1215","500g",650]]],["1215","Admiral Blue","#1a237e","B","C",1,0,[["1249","20g",145],["1215","500g",650]]],["1215","Forest Green","#00bfa5","G","C",1,0,[["1249","20g",145],["1257","10ml",145],["7ffd6ef3-ea63-4f89-af17-36f0d972ab55","50ml",154],["5e4445b2-2eb4-4578-a71b-bbc54406ebc6","100ml",273],["9f893b10-3116-42fb-8cc0-75677721e166","250ml",490],["1215","500g",650],["92c9b82e-6bb5-4f6b-b1e0-c63e1d51eac2","500ml",865],["a8d2260d-3cde-4b8b-a3b4-18b677a400fa","1l",1586]]],["1257","Baby Pink","#f8bbd0","K","C",1,0,[["1257","10ml",145],["47b504cf-f367-4527-b0ec-71cd03a81d2f","50ml",154],["fb0d09b3-0213-479b-bd49-72ed862c9c0f","100ml",273],["f01cb11f-3bd1-4a55-b88f-1cdc48a891e5","250ml",490],["d5488de6-f930-4dc4-9c91-4f834223c290","500ml",865],["64afc291-4647-4de0-b946-4ee847ac4020","1l",1586]]],["1257","Biscoff","#a16207","O","C",1,0,[["1257","10ml",145],["f5896251-7a15-4fba-aa17-cfcc6bbd5eac","50ml",154],["0bbcdacc-0cba-4ac4-9931-f545fc4699fd","100ml",273],["28f38087-e018-409e-8fb1-174542f06622","250ml",490],["6f6ec072-428e-43f0-abe8-80e747a00872","500ml",865],["a4b6b3bd-bf00-45a8-b462-5d4394332372","1l",1586]]],["1257","Cadmium Yellow","#ffd54f","Y","C",1,0,[["1257","10ml",145],["25f05fec-0b57-41e6-b2d8-26830d5a41e0","50ml",154],["58e5fc6b-13c2-496e-b8f0-3f1c2fbbe5f9","100ml",273],["019606a7-e4d9-4cde-a5bf-bd5f0965420d","250ml",490],["5a1306b9-6209-48d8-bfcb-32efa0e6b8d1","500ml",865],["b94e924b-8c85-456d-8cd8-216a1245720e","1l",1586]]],["1257","Cherry Red","#b71c1c","R","C",1,0,[["1257","10ml",145],["3b10b16e-2ff3-4852-9cd2-93b41cc99c54","50ml",154],["164eb82a-6592-448f-ab38-6e85afd87df0","100ml",273],["73651332-cdbf-4b05-8989-5f8a08ebc21e","250ml",490],["2f131b31-5a6e-4057-8b6d-25b828e3e9f4","500ml",865],["18cea77d-633b-4807-9c32-77ef0423bad1","1l",1586]]],["1257","Java Plum","#4a148c","P","C",1,0,[["1257","10ml",145],["715ee9f2-1347-44e8-bff3-55f0a8c5d3b4","50ml",154],["7bd10cc1-87ac-41bf-903d-ae0bb81c4a55","100ml",273],["3b24f700-c1ed-4fc2-83a8-957ec374fb40","250ml",490],["51193652-840e-491e-8ed4-c4b9d262023d","500ml",865],["78c25973-d628-42f1-ba47-5fe65fa17612","1l",1586]]],["1257","Cobalt Blue","#0284c7","B","C",1,0,[["1257","10ml",145]]],["1257","Deep Charcoal","#111827","N","C",1,0,[["1257","10ml",145]]],["1257","Emerald Green","#059669","G","C",1,0,[["1257","10ml",145]]],["1257","Sunset Coral","#fb7185","K","C",1,0,[["1257","10ml",145]]],["4127fd6d-496d-4a0c-98d2-aa073882beb0","True Purple","#7E22CE","P","C",1,0,[["4127fd6d-496d-4a0c-98d2-aa073882beb0","50ml",154],["f825e127-ef98-4d64-8dba-7f986a9a5619","100ml",273],["72c3cf74-f1f4-436c-839c-324a714510af","250ml",490],["1477812e-3d81-434d-8858-c3d86363b55b","500ml",865],["33f17a4e-1276-4ec2-9930-3d081006519b","1l",1586]]],["5ab5bd81-b1e7-4838-b837-dae0c5a900fd","Halloween","#EA580C","N","C",1,0,[["5ab5bd81-b1e7-4838-b837-dae0c5a900fd","50ml",154],["0a929c8f-c882-4593-bfa9-a84a79781219","100ml",273],["fa185e91-2fcc-4559-9337-35796737a1f2","250ml",490],["db923bdf-cd13-4d4e-9321-94206c6dccbe","500ml",865],["a9ad04be-4280-474a-8c67-aae16d71a2b7","1l",1586]]],["9cc658a0-12b9-4573-8dbb-96c0a08aea83","Petrol Blue","#155E75","B","C",1,0,[["9cc658a0-12b9-4573-8dbb-96c0a08aea83","50ml",154],["4ce17054-04a1-4914-a1b4-5796a53dc608","100ml",273],["5b69c421-d58b-4c4d-9185-32e7fb49b472","250ml",490],["06974753-9577-493c-b109-6d12409a72f0","500ml",865],["bd939751-ddf0-4774-9de7-a491e555cecc","1l",1586]]],["166a002a-79ae-47ba-906a-3cc26fba671a","White","#F6F4EF","N","C",1,0,[["166a002a-79ae-47ba-906a-3cc26fba671a","50ml",154],["d63bf0d5-9a2c-4eb1-9c75-1992ac53b47f","100ml",273],["54988d76-de8a-4cf3-bf9d-710b72c7e732","250ml",490],["fb09e25f-d0e8-4511-b60e-0aa32d74433d","500ml",865],["68b0bdf9-65ec-47ed-9772-a51d3af830c4","1l",1586]]],["a8cc1abc-c249-40db-8ddc-630b567867cc","Lemon Yellow","#F4D03F","Y","C",1,0,[["a8cc1abc-c249-40db-8ddc-630b567867cc","50ml",154],["57542441-a1c2-48e1-acac-6b05b2d23ae6","100ml",273],["0ededb9f-9794-490f-bb63-d1d58e5f6766","250ml",490],["32d7601e-a937-4a4d-be9d-673606e5602f","500ml",865],["229427d1-4ec6-4bf5-a8ff-1b9314ea6641","1l",1586]]],["45af170b-4627-45d5-b190-f9f21d16c4da","Royal Blue","#1D4ED8","B","C",1,0,[["45af170b-4627-45d5-b190-f9f21d16c4da","50ml",154],["cbca9a04-995a-4b26-a8cf-44f1acea5d4d","100ml",273],["75563378-a3d9-44c1-b963-bc6abed0fd71","250ml",490],["84f39aff-5c80-4d94-bf02-d84811e78bfc","500ml",865],["3bc5f715-d193-4ea8-beb1-b4832b5c6fb7","1l",1586]]],["99a9ace9-776a-4e48-a469-159d4f35e2e4","Fluoro Violet","#7E22CE","P","C",1,0,[["99a9ace9-776a-4e48-a469-159d4f35e2e4","50ml",154],["47d74aab-b4f0-4b84-b8b4-79a41a7e59d2","100ml",273],["f2d01ced-a1c0-49e0-b1b3-79761269f8ae","250ml",490],["34c5bc96-e148-4a43-bb90-04144d327582","500ml",865],["0103a6db-24f7-42d0-ba98-36b8aab06207","1l",1586]]],["177cbc5f-e10f-4459-aba7-b61307ab9998","Jet Black","#222426","N","C",1,0,[["177cbc5f-e10f-4459-aba7-b61307ab9998","50ml",154],["a1a98ce0-4e32-42d4-a860-0b00b6bb886d","100ml",273],["76fb686b-44e8-4cac-8b46-7c9ef1d59d6d","250ml",490],["42f76484-5c13-4591-b669-b24b7c5afbf0","500ml",865],["68acdf75-aac5-498d-b870-02a629ec828c","1l",1586]]],["63704d93-a91e-4036-80d5-71116daab9c2","Tomato Red","#D32F2F","R","C",1,0,[["63704d93-a91e-4036-80d5-71116daab9c2","50ml",154],["595ce316-3238-4140-9744-beeb39e3c00f","100ml",273],["c3d4ab65-e696-4b66-bb72-9b6160cd897e","250ml",490],["d73b864d-6c91-4a12-a362-f8077f0c7ed2","500ml",865],["0ddc213a-6855-4042-9c3b-86365c05f0ff","1l",1586]]],["c7aa9ec3-22fe-4806-924b-d2e10b384919","Navy Blue","#1E3A8A","B","C",1,0,[["c7aa9ec3-22fe-4806-924b-d2e10b384919","50ml",154],["75b8c944-52a4-4716-b99e-5a861c356a81","100ml",273],["8c9f733c-3c35-469b-b100-0d43350577a6","250ml",490],["2463c4ad-aebe-4439-8308-ec5bcf193ea8","500ml",865],["65017e9f-96fb-4adb-a4f3-9ddbc11867b3","1l",1586]]],["ed8b1494-0be9-40f4-8f8d-13de1ddfac1b","Wine Red","#7C1D3A","R","M",1,1,[["ed8b1494-0be9-40f4-8f8d-13de1ddfac1b","10g",102],["b5ae8612-f5ed-41ef-b6a5-b8ddaba99374","50g",204],["95b808ce-4114-4f06-b088-a40e316a5102","100g",339],["457eb50f-5e3c-4f6a-8cf1-5a08da0e5889","500g",1441]]],["7275615b-e751-4a01-8fff-002c12980334","Bronze","#8C5835","O","M",1,1,[["7275615b-e751-4a01-8fff-002c12980334","10g",102],["ade3f5da-d084-479e-8bb9-a038e1b36a11","50g",204],["1b2b439c-0b69-4bf8-a3c9-1d3e2c367456","100g",339],["9cbd7a29-213a-46cb-a12d-273b8d8abbac","500g",1441]]],["5873","Silver","#C0C6CC","N","M",1,1,[["5873","10g",102],["5874","50g",204],["5875","100g",339],["5876","500g",1441]]],["5877","White Pearly","#F6F4EF","N","M",1,1,[["5877","10g",102],["5878","50g",204],["5879","100g",339],["5880","500g",1441]]],["5881","Gold","#C89D3C","Y","M",1,1,[["5881","10g",102],["5882","50g",204],["5883","100g",339],["5884","500g",1441]]],["5885","Red Brown","#7C3225","R","M",1,1,[["5885","10g",102],["5886","50g",204],["aa469d86-854b-41c9-9049-570947e431c0","100g",339],["bf2a97b2-b420-4e3d-b082-3beb975098a6","500g",1441]]],["8b395169-4da9-4523-885b-9d97ba6f0af4","Blue","#1D4ED8","B","M",1,1,[["8b395169-4da9-4523-885b-9d97ba6f0af4","10g",169],["a4326157-618e-4909-a307-ba0b8d83386e","50g",424],["5899","100g",678],["5900","500g",3135]]],["5901","Pink","#EC4899","K","M",1,1,[["5901","10g",169],["5902","50g",424],["5903","100g",678],["5904","500g",3135]]],["5905","Green","#15803D","G","M",1,1,[["5905","10g",169],["5906","50g",424],["5907","100g",678],["5908","500g",3135]]],["5909","Nut Brown","#4E342E","O","M",1,1,[["5909","10g",169],["5910","50g",424],["5911","100g",678],["5912","500g",3135]]],["5913","Violet","#7E22CE","P","M",1,1,[["5913","10g",169],["5914","50g",424],["5915","100g",678],["5916","500g",3135]]],["5917","Brown Green","#556B2F","G","M",1,1,[["5917","10g",169],["5918","50g",424],["5919","100g",678],["5920","500g",3135]]],["5921","Peach","#F4A27E","K","M",1,1,[["5921","10g",169],["5922","50g",424],["5923","100g",678],["5924","500g",3135]]],["5925","Lilac","#A78BFA","P","M",1,1,[["5925","10g",169],["5926","50g",424],["5927","100g",678],["5928","500g",3135]]],["5929","Black Pearls","#222426","N","M",1,1,[["5929","10g",169],["5930","50g",424],["5931","100g",678],["5932","500g",3135]]],["5933","Burgundy","#7C1D3A","R","M",1,1,[["5933","10g",169],["5934","50g",424],["5935","100g",678],["5936","500g",3135]]],["5937","Aqua Marine","#0891B2","B","M",1,1,[["5937","10g",169],["5938","50g",424],["5939","100g",678],["5940","500g",3135]]],["5945","Bright Yellow","#FBC02D","Y","M",1,1,[["5945","10g",169],["5946","50g",424],["5947","100g",678],["5948","500g",3135]]],["5949","Bright Red","#D32F2F","R","M",1,1,[["5949","10g",169],["5950","50g",424],["5951","100g",678],["5952","500g",3135]]],["5953","Dark Pink","#D81B60","K","M",1,1,[["5953","10g",169],["5954","50g",424],["5955","100g",678],["5956","500g",3135]]],["5957","Orange Shine","#EA580C","O","M",1,1,[["5957","10g",169],["5958","50g",424],["5959","100g",678],["5960","500g",3135]]],["5961","Gold Dust 24 Carat Gold","#D4AF37","Y","M",1,1,[["5961","10g",169],["5210","100g",763],["5962","500g",3640]]],["5963","Blue Violet","#4F46E5","B","M",1,1,[["5963","10g",169],["5964","50g",424],["5965","100g",678],["5966","500g",3135]]],["5967","Grey Pink","#F48FB1","K","M",1,1,[["5967","10g",169],["5968","50g",424],["5969","100g",678],["5970","500g",3135]]],["5971","Grey Gold","#B8A88A","Y","M",1,1,[["5971","10g",169],["5972","50g",424],["5973","100g",678],["5974","500g",3135]]],["7070","Flaxen","#E6C987","Y","S",0,1,[["7070","3g",52],["7071","10g",85]]],["7058","Sangria","#7C1D3A","R","S",0,1,[["7058","3g",94],["7059","10g",169]]],["7076","Currant","#881337","R","S",0,1,[["7076","3g",94],["7077","10g",169]]],["7078","Gold Yellow","#D4AF37","Y","S",0,1,[["7078","3g",94],["7079","10g",169]]],["7066","Berry","#881337","R","S",0,1,[["7066","3g",127],["7067","10g",204]]],["7060","Bumblebee","#F4D03F","Y","S",0,1,[["7060","3g",196],["7061","10g",339]]],["7064","Hot Pink","#D81B60","K","S",0,1,[["7064","3g",196],["7065","10g",339]]],["7062","Purple","#7E22CE","P","S",0,1,[["7062","3g",391],["7063","10g",678]]],["7068","Jam","#881337","R","S",0,1,[["7068","3g",391],["7069","10g",678]]],["7072","Dark Green","#15803D","G","S",0,1,[["7072","3g",391],["7073","10g",678]]],["7074","Rosy Cloud","#E89EB8","K","S",0,1,[["7074","3g",391],["7075","10g",678]]]],"vessels":[["2631","Premium Hanging Car Perfume Bottle 8ml","Bottle",4,45,"1 Unit"],["2629","10ml Hanging Car Diffuser Glass Bottle","Bottle",4,45,"1 Unit"],["1","Golden Flat Lotus Metal Candle Bowl Urli","Tin",3,55,"1 Unit"],["2","Premium Gold Metal Candle Bowl","Tin",3,110,"1 Unit"],["7","Eco Craft Casting Powder (Natural White) - 98% Purity, Heavy Metal T","Jar",1,130,"1 Unit"],["12","Premium Frosted Glass Candle Jar with Metal Lid (120ml)","Jar",1,55,"1 Unit"],["18","Clear Polycarbonate Candle Jar 100ml Appox","Jar",1,20,"1 Unit"],["27","Round Window Tin Container 90×60mm","Tin",3,70,"1 Unit"],["53","Concrete Gem Pattern Candy Jar","Jar",1,390,"1 Unit"],["87","Rhombus Glass Dessert Cup with Lid","Jar",1,155,"1 Unit"],["88","Glass Candy Jar with Lid","Jar",1,155,"1 Unit"],["144","Frosted Cork Glass Jar","Jar",1,55,"1 Unit"],["155","Vertical Striped Glass Candle Cup","Jar",1,35,"1 Unit"],["159","9ml Hanging Car Perfume Bottle","Bottle",4,35,"1 Unit"],["160","Apple Shape Mini Hanging Car Perfume Bottle","Bottle",4,35,"1 Unit"],["167","Thank You Packaging Stickers (1 Inch, 500 pcs/Roll — Pink Print)","Label",7,125,"1 Unit"],["182","100ml Diamond-Cut Glass Christmas Candle Jar with Lid","Jar",1,125,"1 Unit"],["183","Glass Candy Jar Bowl with Lid","Jar",1,155,"1 Unit"],["186","Heart Shaped Crystal Glass Jar with Diamond Lid","Jar",1,155,"1 Unit"],["187","Amber Glass Cream Jar with Black Lid","Cosmetic",6,50,"1 Unit"],["196","Amber Glass Cosmetic Jars Set (10g, 15g, 30g, 50g) with Black Lid","Cosmetic",6,35,"1 Unit"],["204","Glass Cloche Candle Jar with Lid","Jar",1,215,"1 Unit"],["209","5ml Lip Balm Container Chopstick Chapstick Tube","Cosmetic",6,10,"1 Unit"],["213","10ml Roll-On Glass Perfume Bottle (Square & Round Design)","Bottle",4,70,"1 Unit"],["217","Candle Warning Stickers I White Circular Safety Sticker I Waterproof","Label",7,185,"1 Unit"],["277","150ml Crystal Glass Candy Jar with Lid","Jar",1,150,"1 Unit"],["278","Crystal Glass Candy Jar with Lid 150ml","Jar",1,550,"1 Unit"],["279","10ml Perfume Spray Bottle","Bottle",4,35,"1 Unit"],["359","Concrete Four-Layer Jute Rope Storage Box","Jar",1,325,"1 Unit"],["1051","Amber Glass Jar Bottle with Gold Color Dropper for Essential Oils, F","Bottle",4,20,"1 Unit"],["836","Empty Amber Glass Bottle 18mm Neck Cosmetic Container","Cosmetic",6,275,"1 Unit"],["837","18mm Golden Glass Dropper with Black Rubber-Only Dropper","Cosmetic",6,345,"1 Unit"],["846","Transparent Refillable Plastic Bottles 24mm Neck","Cosmetic",6,145,"1 Unit"],["855","Premium Aluminium Bottle with Multiple Option","Cosmetic",6,500,"1 Unit"],["990","Amber Glass Candle Jar","Jar",1,50,"1 Unit"],["869","30ml Clear Glass Bottle","Cosmetic",6,455,"1 Unit"],["952","Deli Glass 370ml , Jar (6 pc Box Pakaging)","Jar",1,800,"1 Unit"],["953","8 ml Square Glass Spray Perfume Bottle","Bottle",4,20,"1 Unit"],["956","Transparent PVC Soap & Candle Box 10.3 × 10.3 × 5.5 cm","Jar",1,145,"1 Unit"],["958","Hanging Diffuser Empty Bottle for Car Rearview Mirror , Home/Kitchen","Bottle",4,40,"1 Unit"],["961","Sticker Hot Style ‘thank You’ for Small Gift Boxes Custom Paper Stic","Label",7,215,"1 Unit"],["962","Diya Urli Box","Tin",3,100,"1 Unit"],["964","Star Line Candle Glass Heavy Base Rocks Barware Glasses (Pack of 6, ","Jar",1,215,"1 Unit"],["966","Roly Poly Glass 220ml Pack of 6","Jar",1,215,"1 Unit"],["967","200ml Round Pump and Spray Bottle 24 mm Neck","Bottle",4,15,"1 Unit"],["970","Golden Glossy Diwali Metal Round Diya, for Home Decor & Gifting","Tin",3,35,"1 Unit"],["978","Shot Glasses Cool Shot Glasses 70ml, Tequila Shot Glasses with Heavy","Jar",1,105,"1 Unit"],["979","100ml Yankee Style Clear Glass Jar with Airtight Lid","Jar",1,35,"1 Unit"],["980","Copper-Iron Metal Candle Jar 4 Inch*2 Inch","Tin",3,185,"1 Unit"],["981","Brass Polish Metal (Iron)Candle Jar","Tin",3,145,"1 Unit"],["983","100ml Plastic PET Jar Clear Black & Golden Cup","Jar",1,10,"1 Unit"],["984","Tapri Vintage Chai Glass, Tea Glass, Desi Tea Glass, Traditional Tea","Jar",1,265,"1 Unit"],["987","Metal Sliding Slider Tin Box","Bottle",4,30,"1 Unit"],["988","100ml Frosted Glass Pump Bottles","Cosmetic",6,40,"1 Unit"],["989","Plastic HDPE Bottle for Lotion/Oil/Sanitizer 500ml 1L","Cosmetic",6,25,"1 Unit"],["992","Plastic HDPE Bottle for Lotion/Oil/Sanitizer 50ml 100ml","Cosmetic",6,10,"1 Unit"],["993","200ml Pink Frosted Glass Jar","Jar",1,45,"1 Unit"],["1002","Amber Refillable Plastic Bottles with Fliptop Cap","Cosmetic",6,10,"1 Unit"],["1003","Shagun Linen Jute Potli with Leaf Design Embedded in Golden Color Po","Label",7,200,"1 Unit"],["1013","200ml Red Frosted Glass Candle Jar","Jar",1,45,"1 Unit"],["1016","Random Color Printed Hanging Car Perfume Diffuser Fragrance Bottle","Bottle",4,55,"1 Unit"],["1017","Aluminium Tea Light Empty Case Containers for Tealight Candles Makin","Tin",3,185,"1 Unit"],["1020","PET Square Edible Oil Bottle 500 / 1000ml","Cosmetic",6,25,"1 Unit"],["1021","10 ml Transparent Clip‑type Refillable Spray Bottle — Compact, Trave","Bottle",4,115,"1 Unit"],["1025","Refillable Amber Spray Bottle (1 Bottle)","Bottle",4,10,"1 Unit"],["1026","Glass Clear Serum Pump Bottle (30 ml)","Cosmetic",6,25,"1 Unit"],["1027","Clear Glass Jar Bottle with Golden Dropper Set, Size: 30 ml","Cosmetic",6,25,"1 Unit"],["1031","Plastic Jar (500 ml)","Jar",1,25,"1 Unit"],["1034","100ml Pump and Spray Bottle 24 mm Neck","Bottle",4,10,"1 Unit"],["1035","300ml Pump Bottle Amber and Clear with Multiple Pump Option","Cosmetic",6,15,"1 Unit"],["1037","Aluminum Tin Containers Export Grade","Tin",3,20,"1 Unit"],["1039","Premium Frosted Glass Bottle","Cosmetic",6,25,"1 Unit"],["1041","Royal Premium Quality Jar","Jar",1,25,"1 Unit"],["1052","Round White Bottle with Pump 300ml","Jar",1,20,"1 Unit"],["1053","Aloe Vera Empty PET Bottle 120ml and 200ml (Alovera)","Jar",1,20,"1 Unit"],["1054","Glass Amber Serum Pump Bottle","Cosmetic",6,20,"1 Unit"],["1056","25 to 30 Gram Glass Jar with 43mm Lug Cap","Jar",1,15,"1 Unit"],["1057","10ml Roll on Bottle Plastic Bpa Free Body By","Bottle",4,10,"1 Unit"],["1061","Mist Spray Pump 20mm (White) 24mm (Black) 28mm (White)","Jar",1,5,"1 Unit"],["1062","Foaming Empty Bottle for Face Wash with Built-In Face Brush for Deep","Jar",1,80,"1 Unit"],["1063","Multipurpose with Controlled Dropper Empty Bottle","Cosmetic",6,10,"1 Unit"],["1064","Foaming Pump Bottle 150ml (1 pcs Set)","Cosmetic",6,50,"1 Unit"],["1065","3ml Chopstick Chapstick Container for Lipbalm and Other DIY Use","Jar",1,10,"1 Unit"],["1066","Green Tall Square Bottle (Pcr/PET) & 24mm Glossy Lotion/Hand Wash/Fa","Cosmetic",6,20,"1 Unit"],["1067","Clear Tall Square Bottle (Pcr/PET) & 24mm Lotion/Hand Wash/Facewash ","Cosmetic",6,20,"1 Unit"],["1068","200 ml Plastic Jar Old Design (63mm Neck)","Jar",1,20,"1 Unit"],["1070","PP Jar Milky with Safety Lid and Milky Cap","Jar",1,20,"1 Unit"],["1071","Clear Glass Jar Air Tight Lid and Rust Proof Lid Made in India 200ml","Jar",1,25,"1 Unit"],["1072","Transparent Refillable Plastic Bottles with Fliptop Cap","Cosmetic",6,10,"1 Unit"],["1073","Lotion Pump Bottle for Applying Lotion, Hair Oil, Shampoo and Medici","Cosmetic",6,10,"1 Unit"],["1074","Empty Glass Bottle with Euro Dropper Amber Color Reusable (1 Bottle)","Cosmetic",6,10,"1 Unit"],["1075","Refillable Mist Spray Clear Bottle (1 Bottle)","Jar",1,10,"1 Unit"],["1216","Square Box Shape Chocolate Making","Jar",1,110,"1 Unit"],["1269","Heart T-Light Teddy","Jar",1,155,"1 Unit"],["1272","Art Special Concrete Powder for DIY Candle Jars, Jesmonite & Cement ","Jar",1,300,"1 Unit"],["1273","Lady Neck Rose Valentine","Jar",1,330,"1 Unit"],["1288","Austin Rose Flower for Candle and Soap Making","Jar",1,215,"1 Unit"],["2268","Daisy Jar","Jar",1,210,"1 Unit"],["2273","Starry Sky Embossed Jar","Jar",1,550,"1 Unit"],["2274","Embossed Ruffled Jar","Jar",1,600,"1 Unit"],["2277","Irregular Splicing Jar","Jar",1,550,"1 Unit"],["2279","Geometric Trapezoid Jar","Jar",1,650,"1 Unit"],["2282","Textured Jar Medium","Jar",1,650,"1 Unit"],["2289","Rose Embedded Jar","Jar",1,950,"1 Unit"],["5754","Lotus Metal Urli","Jar",1,102,"3.5 INCH"],["24052115-1e30-4137-a89b-87016fffa116","Ball T-Light Holder I","Jar",1,217,"8*7.5 cm"],["4d3bd9bc-affb-4f78-a04a-139873624726","Beaker Jar/Massage Metal Candle Tin Jar with Lid","Tin",3,477,"Black / 5"],["6489","Polycarbonate T-Light","Jar",1,190,"ROUND (3.5*0.8 CM) / 50"],["93fdcba8-cc6f-4f0c-bbe4-6d4fe37afe0c","Candle Tin Jars 6 pc","Tin",3,403,"Golden / 6"],["ec054174-7e5f-4151-b4ae-bda97eb6a897","Dropper Bottles","Bottle",4,672,"25 PCS / Transparent Glass Bottle / 10 ml"],["23e0c49b-b003-4fd1-8ec5-fc67c7f01f5c","Expecting Parents","Tin",3,505,"1"],["c21ef5d0-6bb0-4010-a370-36d17f471819","Glass Candle Jar 250ml Tall Amber Golden & Black Cap 6 pcs","Jar",1,406,"Black"],["cc1b9cd4-1600-40f6-833a-dd5f04693af8","Candle Holder Stand","Jar",1,519,"Candle Holder Stand 1"],["c2f53011-6bdf-4899-9829-c21092998243","Organza Pouch","Label",7,185,"Purple / 13*18cm"],["d380809e-6c25-430f-920a-77ce5874e4d7","Alluminium T-Light Cases","Jar",1,784,"500"],["3e8b8ead-9845-4007-a85c-0a0ab39b031d","Square Tin Container 6 pcs","Tin",3,336,"Red"],["60c0299a-b9ab-40ca-8939-7bde907004c5","Texture Crafting Jar Mold","Tin",3,357,"1 Pcs"],["e8bd43ef-3293-4207-a71c-7c006feee43c","Tin Box Mandala 3 pcs of Each Color (Imported Quality)","Tin",3,504,"12"],["420a1165-2ca5-42d2-b6be-c444226f350a","Tin Box Round 6.2*4.2 cm (Pack of 8)","Tin",3,448,"8 pcs"],["bffd7691-cbda-4c26-802e-46a170be759a","Tin Mandala Big Jar","Tin",3,279,"4"],["c70a7707-a848-4a05-94f0-7f246aae45a1","Tin Metal Cans Luxury Matka","Tin",3,399,"5 Colour (MIX)"],["c79801f2-105a-4351-88b9-0da325867770","Tin Sliding Containers 12 pcs","Tin",3,319,"Black / 12PCS"],["912341ef-1ab0-47fc-9248-f825382f0a69","Transparent Glass Jar 6 pcs pcs","Jar",1,174,"115ml"],["fe7e87bf-17ba-425b-bc50-79c0c8f8b33e","Valentine Rose Mold","Tin",3,167,"Small"],["c49fdfc9-12d0-457d-8971-fcfdba2a4d92","Valentine’s Day Rose","Tin",3,517,"1"],["238d40c9-fcf5-4b1e-8796-413012b902e1","Zip Lock Pouch 200g","Label",7,235,"25"],["e6e523ea-5a30-4ee2-8a4c-89596a43292d","Zip Lock Pouch 100g","Label",7,182,"25 PCS"],["48fd6606-44c5-4524-9e65-bced689b0b6a","Jute Bag","Label",7,433,"Extra Small (3*4 inch)"],["a312cb90-c7da-40c7-9bf7-d07319038e67","Crinked Round Bottom Glass Jar Pack of 6 pcs","Jar",1,307,"Glass"],["993e001e-cb01-4458-b59a-3c16550bcf67","100g Amber Jar 6 pcs","Jar",1,280,"Silver Cap"],["8790ee7e-6e5e-480d-ae3f-aa6b334a82ee","Wooden Candle Heart Bowl","Jar",1,139,"Small"],["324f0ab8-db1a-4642-bc71-ce1b5bde9b94","Wooden Serving Boat Bowl","Jar",1,139,"Small 6x4 inches"],["a8951879-47a5-42c6-afb9-61dd39f0f58e","Glass Candle Jars 250ml Amber Golden & Black Cap 6pcs","Jar",1,406,"Black"],["4734","Decorative Metal Diya (Set of 10 pcs)","Jar",1,168,"SMALL (5.4 CM)"],["5226","Golden Flat Lotus Urli Bowl","Jar",1,70,"2.5X2.5 INCH (EXTRA SMALL)"],["5766","Lotus Printed Decorative Urli Bow","Jar",1,139,"1"],["6883","Round Urli Bowl","Jar",1,139,"HAMMERED FINISH"],["6891","Royal Hammered Oval Urli","Jar",1,265,"1"],["3e0cfed8-6971-44d4-86bf-f26e96882c8d","30ml Luxury Glass Empty Perfume Bottles with Aesthetic Spherical Woo","Bottle",4,473,"1 Unit"],["4afd72fb-1154-43ea-b71d-ca093e97c160","Crystal Candle Holder","Jar",1,391,"1 Unit"],["52605eee-af9b-4655-b7db-6070f42a8383","200ml Spray Mist Transparent 50pcs","Cosmetic",6,847,"1 Unit"],["32160f8d-5978-46b1-8ee6-7776c2db5687","Christams Frosting","Tin",3,217,"1 Unit"],["e4d42c26-dfda-45e2-a8e5-f8b43a067a29","Glass Candle Jars 225 ml Crame Glass Jar (G. Cap) 6pcs","Jar",1,193,"1 Unit"],["1ff9fb9e-7660-4586-9b7e-bca9ed7554ae","Glass Candle Jars 30ml Glass Jar (White Cap) 12 pcs","Jar",1,203,"1 Unit"],["b19a90ab-eaa5-4b44-8d18-4fea4fa46530","Glass Cup Round Candle Jar with Handle (Set of 6pcs)80g Each","Jar",1,419,"1 Unit"],["a07a1d71-27bf-4251-bec0-f548950cd9d9","60ml Frosted Cream Jar 12 pcs","Cosmetic",6,693,"1 Unit"],["2615cc39-eb00-48cc-8326-9cd5e1a6b858","90 ml Tea Glass 12 pcs","Jar",1,305,"1 Unit"],["bbecb3a0-7733-4e08-a0d7-269099254f58","Thank You Sticker","Label",7,109,"1 Unit"],["4aca434f-6f79-4bfb-859b-3cdb80e211ac","Tiny Smiles Animal Mold","Tin",3,224,"1 Unit"],["b50b35f2-beb3-4716-85d3-6d8d49b03504","Tiny Blossom Daisy Mold","Tin",3,209,"1 Unit"],["9a0b2bea-95c4-4c69-90c8-e68cdfbc3089","Valentine’s Day Frame","Tin",3,585,"1 Unit"],["2e6e34cc-fe6d-417b-ab35-5140d1902084","Warning Sticker Black (500 Sticker per Roll)","Label",7,266,"1 Unit"],["85857f94-e0e0-4d6a-bb77-3a56fc7d8d00","Fighting Conch","Tin",3,519,"1 Unit"],["7b66ddc2-cc64-4c3e-a6ba-7bd134158c09","Marble Short Glass Large , Multicolor Glass Candle Jars 6 pcs","Jar",1,326,"1 Unit"],["d899df10-090d-4c35-b3ec-513b351719f3","Glass Candle Jars 200 ml Glass Jar (B. Metal Cap) 6pcs","Jar",1,245,"1 Unit"],["0463f6b9-1602-457c-9373-6b2e61d0e6c5","700ml Transparent Jumbo Glass Jar","Jar",1,136,"1 Unit"],["823ac19e-658e-4c1d-9f55-8454f707d7d5","Glass Candle Jars 250 ml Glass Jar 6 pcs (S. Cap)","Jar",1,265,"1 Unit"],["2264ef4c-a31f-4d18-b7e1-f1d408dc8ebf","Heart Shaped Crystal Candle Jar 5 pcs","Jar",1,742,"1 Unit"],["506c1ebd-3e49-419b-b226-a7def39d0f9e","Clear Short Glass Large 220 ml, Glass Candle Jars 6pcs","Jar",1,287,"1 Unit"],["55b3a776-3491-4716-8337-bf4b88a6c126","Fragile Stickers","Label",7,405,"1 Unit"],["cb89e431-51ac-46d2-b5d5-f6c2dda533e7","Marble Short Glass Small , Glass Candle Jars 6 pcs","Jar",1,351,"1 Unit"],["1245c670-c32f-4ced-a9d5-d8b8cb8d8ea8","Glass Candle Jars 40ml Glass Jar (Golden Cap) 6pcs","Jar",1,153,"1 Unit"],["5f243a10-dc75-43cf-a5c5-7d96892be274","Candle Label (20 Sticker per Sheet)","Label",7,31,"1 Unit"],["879aa51d-891b-43ef-9327-604fc6c111d4","Black Mesh Net Fabric","Label",7,217,"1 Unit"],["7b660a65-f874-485d-9fc4-21a81b9bfd85","Butterfly T-Light Holder","Jar",1,217,"1 Unit"],["e2804eb0-4836-441c-9cdf-a5f0163439cf","Cloud Candle Holder","Jar",1,304,"1 Unit"],["a39cb28c-9451-418a-9ee7-3342a7900f38","Crystal Lotus T-Light Holder","Jar",1,491,"1 Unit"],["6fae2071-c158-4945-9a85-9bfe06ac737f","Cup Candle Holder","Jar",1,361,"1 Unit"],["096e07ba-64f9-435c-ad91-dae6a5dfac28","Half Moon Candle Holder","Jar",1,511,"1 Unit"],["c4702df5-0c3e-42e5-a567-06ce4e8e0ecb","Heart Candle Holder","Jar",1,375,"1 Unit"],["52c00204-a34a-43c3-8cbc-0e1645a60349","Octagon Pot / Candle Holder (Pack of 2)","Jar",1,238,"1 Unit"],["f2c4ef44-ca0d-4fc2-ac53-9e051b3c2467","100 ml Empty Gradient Glass Perfume Bottles (Set of 6)","Bottle",4,811,"1 Unit"],["2731e727-5270-4bbf-8db5-37970237defa","100ml Minimalist Luxury Perfume Bottles (Set of 4)","Bottle",4,540,"1 Unit"],["4310d70e-ed25-4813-b465-cc9419d75b48","250ml Frosted Golden Cap Glass Candle Jars 6 pcs","Jar",1,304,"1 Unit"],["663217b4-4a36-46f5-ac32-f7aff45c6173","Glass Candle Jars 200 ml Glass Jar 6pcs (G. Metal Cap)","Jar",1,245,"1 Unit"],["ea33160d-29b0-49bb-8190-3e2de8e7cafb","Round Candle Holder","Jar",1,288,"1 Unit"],["c71c7d94-66c0-4aad-9612-e6b872498075","Square Candle Holder","Jar",1,288,"1 Unit"],["144a9c4c-619d-4597-ac0c-d9523cb5e752","Twin Heart Wooden Candle Holder","Jar",1,181,"1 Unit"],["1114af31-2e88-4dd9-a300-4b7c02157a15","Glass Candle Jars 250 ml Glass Jar (G. Cap) 6pcs","Jar",1,265,"1 Unit"],["ae3f5374-d6ed-4735-898c-8e2fecd33d74","Wooden Round Bowl","Jar",1,235,"1 Unit"],["04289655-ce8f-4b8c-b702-d99b1d28a9f1","Wooden Round Crackle Bow 12x12cm Inner Depth 1 Inch","Jar",1,260,"1 Unit"],["b410879f-1c7f-44af-ad0a-e8f96e6e2e33","Glass Candle Jars 250ml Tall Amber Silver Cap 6pcs","Jar",1,406,"1 Unit"],["bf10d1d3-3fb3-4eb8-bf5c-ad8372b15895","Wooden Square Bowl,5.9 X2.5cm","Jar",1,66,"1 Unit"],["72c3d82d-0766-4858-ace6-1c4f050a15a3","Wooden Tedhe Medhe Bowl 4 Set","Jar",1,780,"1 Unit"],["8eb3f758-35c8-4357-82a3-294068ae5ad1","400ml Transparent Short Glass Jar 6pcs","Jar",1,812,"1 Unit"],["25b50cc3-f078-4de3-a7a1-4cc231d96887","Tin Box Marble 6.2*4.2 cm Pack of 12 (3 Pieces of Each Color)","Tin",3,798,"1 Unit"],["ba4c3d0d-67b1-4953-a2e4-f2958da9cb68","Glass Candle Jars 30ml Glass Jar (G. Cap) 12 pcs","Jar",1,203,"1 Unit"],["7e25cd34-31a3-4304-b955-2cb7e102f13f","Perfume Bottle Shape","Bottle",4,405,"1 Unit"],["61e32b08-1468-452a-9c2a-8a8f15d8c550","Handle with Care Sticker Red Warning","Label",7,169,"1 Unit"],["6e3a35d7-dd5d-4aab-a6b7-00bba38a87e0","Tin Cans Metal Empty Round Candle Containers 8pcs","Tin",3,750,"1 Unit"],["aabb6b49-e54a-4a49-b8a0-586928e660ee","Tin Round Storage 12pc","Tin",3,622,"1 Unit"],["9ff56eec-122f-4632-a8e8-d76ead788e6a","Tin Box Christmas Pack of 12 (4 Pieces of Each Color)","Tin",3,728,"1 Unit"],["81c86bac-ba21-4d11-9879-0bf9994148d8","Glass Cup Square Candle Jar with Handle (Set of 6pcs)160 Each","Jar",1,559,"1 Unit"],["b836bf65-9208-47df-ba2e-192bc5950071","Tin Box Flower Size: 6.2*4.2 cm Pack of 12 (4 Pieces of Each Color)","Tin",3,798,"1 Unit"],["6b795240-e323-4e2c-9000-d167c380fd78","Clear Short Glass Large 280ml, Glass Candle Jars 6pcs","Jar",1,340,"1 Unit"],["eee24801-1204-47f7-8250-12ecc6ed452d","Tiny Adventures Mold","Tin",3,224,"1 Unit"],["544212c4-a21f-4cab-9108-c3f42d7e3843","Crystal Glass Jar","Jar",1,721,"1 Unit"],["786dee63-6fec-41c3-bb96-00858c6a76c7","Glass Candle Jars 40ml Glass Jar (B. Cap) 6pcs","Jar",1,153,"1 Unit"],["62162f9e-7545-4482-816b-6ce6e9f204fb","Candle Warning Label Black 6cm (50 pcs)","Label",7,144,"1 Unit"],["9335bcb9-e6d2-4938-a654-1844e885611f","Crystal Clear Bamboo Glass Candle Jar 6x13.5cm (Set of 6pcs)","Jar",1,773,"1 Unit"],["1c3aedf7-a452-4ce1-8b83-dae779421665","Short Transparent Glass Jar 120 ml, 6pc","Jar",1,273,"1 Unit"],["74670f2d-ae8e-40a4-a022-d88e60baa4a9","Valentine Couple Pillar Mold","Tin",3,406,"1 Unit"],["6a12795d-7143-4a49-8c6e-3920a290bd88","Glass Candle Jars 30ml Glass Jar (B. Cap) 12 pcs","Jar",1,203,"1 Unit"],["175fa2e6-231b-48ee-ad2f-dedbe9465c97","Glass Candle Jars 250ml Amber Silver Cap 6pcs","Jar",1,406,"1 Unit"],["6725faf0-943c-45be-a61c-cf9209cdcf60","Tin Round Storage (Big) 12pc","Tin",3,658,"1 Unit"],["2aa262d8-a00e-413c-99c2-dc341cfeebc2","Aqua Green Mesh Net Fabric 10 Meter","Label",7,217,"1 Unit"],["dfde22cd-3bdd-45a0-b049-d95bd0829377","Blooming Lotus Candle Holder","Jar",1,217,"1 Unit"],["70f00cd2-c8fa-40b9-8093-de0383612662","Ceramic Candle Holder Mini Bowl, Random Color + Pattern Pack of 12 p","Jar",1,519,"1 Unit"],["b01041c3-9a7d-47d8-ac22-6b799d2efd9a","Ceramic Lotus Dia, Pack of 12 pcs","Jar",1,519,"1 Unit"],["46d98fca-be66-426a-9e98-5e5f7123b419","Ceramic Small Bowl, Pack of 12 pcs","Jar",1,476,"1 Unit"],["e4e1096c-b8b1-41c4-a589-d632f5fba0c4","Cobra Head Candle Holder","Jar",1,498,"1 Unit"],["d273f86f-255c-47ca-86dd-31df18359b34","Dark Pink Mesh Net Fabric 10 Meter","Label",7,217,"1 Unit"],["cd6868ae-acc1-450b-9bd8-fad7fb7cefe4","Flower T-Light","Jar",1,174,"1 Unit"],["4736","Decorative Snowflake Shape Wooden Bowl","Jar",1,139,"1 Unit"],["5230","Golden Hammered Decorative Urli Bowl","Jar",1,167,"1 Unit"],["5677","Light Pink Mesh Net Fabric 10 Meter","Label",7,227,"1 Unit"],["7026","Shell Wooden Bowl","Jar",1,274,"1 Unit"],["77bc15b5-bb62-422a-86ce-31dca0afbda7","Mandala T-Light Holder","Jar",1,217,"1 Unit"],["815f6d14-8260-421f-8240-41e15c233ed0","Round T-Light Holder","Jar",1,174,"1 Unit"],["4529","Color Full Wooden Round Bowl","Jar",1,160,"1 Unit"],["4610","Crinkle / Sunflower Metal Urli Diya","Jar",1,24,"1 Unit"],["4912","Elegant Gold Decorative Metal Oval Bowl Urli","Jar",1,311,"1 Unit"],["344993ab-2962-4129-b106-23ff2cc80064","T-Light Teddy","Jar",1,217,"1 Unit"],["4987","Floral Bowl Urli 3.5 Inch","Jar",1,83,"1 Unit"],["5214","Gold Finish Peacock Urli Bowl for Home & Festive Decoration","Jar",1,308,"1 Unit"],["3931","Boat Hammered Urli 5.2 Inch","Jar",1,203,"1 Unit"],["5215","Gold Finish T-Light Metal Urli","Jar",1,18,"1 Unit"],["3175","3 Sided Brass Lotus, 3 Inches Metal Urli","Jar",1,99,"1 Unit"],["3398","4 Sided Brass Lotus 3 Inches Metal Urli","Jar",1,108,"1 Unit"],["5412","Heart Metal Urli","Jar",1,188,"1 Unit"]]};
+
+    const FAMILIES = {
+      woody: {
+        code: "w",
+        label: "Woody",
+        tagline: "Cedar, sandalwood, warm spice",
+        color: "#A3521D",
+        softBg: "rgba(163, 82, 29, 0.10)",
+        svg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M19 17l-2.5-1.5"/></svg>`
+      },
+      fresh: {
+        code: "r",
+        label: "Fresh",
+        tagline: "Citrus, sea salt, crushed mint",
+        color: "#0F766E",
+        softBg: "rgba(15, 118, 110, 0.10)",
+        svg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9c2.5-2 4.5-2 7 0s4.5 2 7 0 3.5-1 4 0"/><path d="M3 15c2.5-2 4.5-2 7 0s4.5 2 7 0 3.5-1 4 0"/><circle cx="16.5" cy="5.5" r="1.5"/></svg>`
+      },
+      floral: {
+        code: "l",
+        label: "Floral",
+        tagline: "Rose, mogra, lavender, jasmine",
+        color: "#B83B5E",
+        softBg: "rgba(184, 59, 94, 0.10)",
+        svg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 12c0-3.5 2.5-6 5.5-6 0 3-2 5.5-5.5 6z"/><path d="M12 12c0-3.5-2.5-6-5.5-6 0 3 2 5.5 5.5 6z"/><path d="M12 12c3.5 0 6 2.5 6 5.5-3 0-5.5-2-6-5.5z"/><path d="M12 12c-3.5 0-6 2.5-6 5.5 3 0 5.5-2 6-5.5z"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>`
+      },
+      sweet: {
+        code: "s",
+        label: "Sweet",
+        tagline: "Espresso, berry, vanilla, honey",
+        color: "#C46B2D",
+        softBg: "rgba(196, 107, 45, 0.10)",
+        svg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l5 3v6l-5 3-5-3V6l5-3z"/><path d="M12 15v6M7 18l5 3 5-3"/></svg>`
+      }
+    };
+
+    const FAM_BY_CODE = { w: "woody", r: "fresh", l: "floral", s: "sweet" };
+    const COLOR_GROUPS = [
+      { id: "ALL", label: "All Shades" },
+      { id: "B", label: "Blue" },
+      { id: "G", label: "Green" },
+      { id: "Y", label: "Yellow & Gold" },
+      { id: "R", label: "Red" },
+      { id: "K", label: "Pink" },
+      { id: "O", label: "Orange & Brown" },
+      { id: "P", label: "Purple" },
+      { id: "N", label: "Black / White / Silver" }
+    ];
+
+    const CRAFTS = {
+      candle:  { code: "c", mask: 1, label: "Candle",  loadPct: 8,  batchG: 500, catLabel: "Candle Waxes & Additives", hint: "All in-stock candle & essential oils + candle dyes & micas" },
+      soap:    { code: "s", mask: 2, label: "Soap",    loadPct: 2,  batchG: 500, catLabel: "Artisan Soap Bases",       hint: "Calibrated: cosmetic-safe fragrances, skin-safe tints & micas only" },
+      perfume: { code: "p", mask: 4, label: "Perfume", loadPct: 18, batchG: 100, catLabel: "Perfume Bases & Carriers", hint: "Calibrated: skin-safe fragrances & cosmetic micas only" }
+    };
+
+    const CATALOG = {
+      bases: RAW_CATALOG.bases.map(b => ({
+        id: b[0], craftCode: b[1],
+        craft: b[1] === "c" ? "candle" : (b[1] === "s" ? "soap" : "perfume"),
+        name: b[2], pack: b[3], price: b[4], hex: b[5], finish: b[6]
+      })),
+      oils: RAW_CATALOG.oils.map(o => ({
+        id: o[0], name: o[1],
+        family: FAM_BY_CODE[o[2]] || "woody",
+        cosmeticSafe: o[3] === 1,
+        price: o[4], pack: o[5], notes: o[6],
+        kindLabel: o[7] === "E" ? "Essential Oil · Cosmetic Grade" : (o[7] === "S" ? "Cosmetic-Safe & Candle Safe" : "Candle Grade")
+      })),
+      colours: [
+        {
+          id: "skip-colour", colorName: "Natural / Uncoloured", hex: "#EFE8DC", group: "N",
+          badgeCode: "U", badge: "Natural Base Color", forCandle: true, forSoap: true,
+          packs: [["skip-colour", "0g", 0]], selectedPackIdx: 0
+        },
+        ...RAW_CATALOG.colours.map(c => ({
+          id: c[0], colorName: c[1], hex: c[2], group: c[3], badgeCode: c[4],
+          badge: c[4] === "M" ? "Cosmetic-Safe · Mica" : (c[4] === "S" ? "Cosmetic-Safe" : "Candle Color"),
+          forCandle: c[5] === 1, forSoap: c[6] === 1,
+          packs: c[7], selectedPackIdx: 0
+        }))
+      ],
+      vessels: RAW_CATALOG.vessels.map(v => ({
+        id: v[0], name: v[1], sub: v[2], mask: v[3], price: v[4], pack: v[5]
+      }))
+    };
+
+    const PRESETS = [
+      { id: "soy",  name: "Soy Espresso", craft: "candle", baseId: "854",  oilId: "8002", colourId: "86",   labelId: "12" },
+      { id: "aloe", name: "Aloe Mint Soap", craft: "soap", baseId: "2409", oilId: "8004", colourId: "skip-colour", labelId: "167" },
+      { id: "rose", name: "Rose Mica Soap", craft: "soap", baseId: "2414", oilId: "417",  colourId: "5901", labelId: "167" }
+    ];
+
+    const STEPS = [
+      { key: "base",   num: "01", title: "Base" },
+      { key: "scent",  num: "02", title: "Scent" },
+      { key: "colour", num: "03", title: "Colour" },
+      { key: "label",  num: "04", title: "Vessel" }
+    ];
+
+    const STORAGE_SAVED_KEY = "ekora_scent_quest_saved_v2";
+
+    const state = {
+      craft: "soap",
+      activeStep: "base",
+      family: "fresh",
+      slotQuery: { base: "", scent: "", colour: "", label: "" },
+      slotOffset: { base: 0, scent: 0, colour: 0, label: 0 },
+      showAll: { base: true, scent: false, colour: false, label: false },
+      colourGroup: "ALL",
+      colourSafety: "ALL",
+      vesselSub: "ALL",
+      customLabel: "",
+      reduceMotion: false,
+      firstBlendShown: false,
+      slots: { base: null, scent: null, colour: null, label: null },
+      quizStep: 0,
+      quizAnswers: {}
+    };
+
+    // Update top catalog pill count
+    document.getElementById("catalog-count-pill").textContent =
+      `${CATALOG.bases.length} Bases · ${CATALOG.oils.length} Oils · ${CATALOG.colours.length - 1} Shades · ${CATALOG.vessels.length} Vessels`;
+
+    function getAccent() {
+      if (state.slots.scent) return FAMILIES[state.slots.scent.family].color;
+      if (state.activeStep === "scent") return FAMILIES[state.family].color;
+      return "#8C734B";
+    }
+
+    function getColourPrice(col) {
+      if (!col) return 0;
+      const pk = col.packs[col.selectedPackIdx || 0];
+      return pk ? pk[2] : 0;
+    }
+
+    function getColourPack(col) {
+      if (!col) return "";
+      const pk = col.packs[col.selectedPackIdx || 0];
+      return pk ? pk[1] : "";
+    }
+
+    function getColourSku(col) {
+      if (!col) return "0";
+      const pk = col.packs[col.selectedPackIdx || 0];
+      return pk ? pk[0] : col.id;
+    }
+
+    function getFormulaCode() {
+      const b = state.slots.base?.id || "0";
+      const s = state.slots.scent?.id || "0";
+      const c = state.slots.colour ? getColourSku(state.slots.colour) : "0";
+      const l = state.slots.label?.id || "0";
+      return `SQ:${state.craft}:${b}:${s}:${c}:${l}`;
+    }
+
+    function getOptionsForSlot(slotKey) {
+      const q = (state.slotQuery[slotKey] || "").trim().toLowerCase();
+      let pool = [];
+
+      if (slotKey === "base") {
+        pool = CATALOG.bases.filter(b => b.craft === state.craft);
+      } else if (slotKey === "scent") {
+        pool = CATALOG.oils.filter(o => {
+          if (o.family !== state.family) return false;
+          // Calibration: Candle allows all in-stock fragrance/essential oils; Soap & Perfume require cosmetic-safe!
+          if ((state.craft === "soap" || state.craft === "perfume") && !o.cosmeticSafe) return false;
+          return true;
+        });
+      } else if (slotKey === "colour") {
+        pool = CATALOG.colours.filter(c => {
+          if (state.craft === "candle" && !c.forCandle) return false;
+          if ((state.craft === "soap" || state.craft === "perfume") && !c.forSoap) return false;
+          if (state.colourGroup !== "ALL" && c.group !== state.colourGroup) return false;
+          if (state.colourSafety === "M" && c.badgeCode !== "M") return false;
+          if (state.colourSafety === "S" && c.badgeCode !== "S" && c.badgeCode !== "M") return false;
+          if (state.colourSafety === "C" && c.badgeCode !== "C") return false;
+          return true;
+        });
+      } else if (slotKey === "label") {
+        const mask = CRAFTS[state.craft].mask;
+        pool = CATALOG.vessels.filter(v => {
+          if ((v.mask & mask) === 0) return false;
+          if (state.vesselSub !== "ALL" && v.sub !== state.vesselSub) return false;
+          return true;
+        });
+      }
+
+      if (q) {
+        pool = pool.filter(x =>
+          (x.name || "").toLowerCase().includes(q) ||
+          (x.colorName || "").toLowerCase().includes(q) ||
+          (x.notes || "").toLowerCase().includes(q) ||
+          (x.badge || "").toLowerCase().includes(q) ||
+          String(x.id).toLowerCase().includes(q)
+        );
+      }
+      return pool;
+    }
+
+    // Blend base hex and added pigment hex smoothly when both exist
+    function blendHex(hexA, hexB, weightB = 0.65) {
+      const parse = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+      const [r1,g1,b1] = parse(hexA);
+      const [r2,g2,b2] = parse(hexB);
+      const r = Math.round(r1 * (1 - weightB) + r2 * weightB);
+      const g = Math.round(g1 * (1 - weightB) + g2 * weightB);
+      const b = Math.round(b1 * (1 - weightB) + b2 * weightB);
+      return `#${[r,g,b].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    function renderVesselSVG() {
+      const { base, scent, colour, label } = state.slots;
+      const filledCount = [base, scent, colour, label].filter(Boolean).length;
+      const accent = getAccent();
+      const baseHex = base ? base.hex : (state.craft === "perfume" ? "#EAD7AC" : "#EFE8DC");
+      const hasAddedPigment = Boolean(colour && getColourPrice(colour) > 0);
+      const pigmentHex = hasAddedPigment ? colour.hex : null;
+      const finalHex = hasAddedPigment ? blendHex(baseHex, pigmentHex, 0.72) : baseHex;
+
+      const hasBase = Boolean(base);
+      const hasScent = Boolean(scent);
+      const isComplete = filledCount === 4;
+      const labelText = (state.customLabel.trim() || (scent ? scent.name : (base ? base.name.replace(/Soap Base|Wax/gi, "").trim() : "EKORA STUDIO"))).toUpperCase();
+      const subLabel = scent ? `${FAMILIES[scent.family].label.toUpperCase()} · ${CRAFTS[state.craft].loadPct}% LOAD` : (base ? base.finish.toUpperCase() + " BASE" : "APOTHECARY DRAFT");
+
+      if (state.craft === "candle") {
+        const waxHeight = hasBase ? (hasScent ? 104 : 88) : 14;
+        const waxY = 176 - waxHeight;
+        return `
+          <svg viewBox="0 0 260 210" class="w-56 h-48 overflow-visible" aria-label="Interactive candle vessel preview">
+            <defs>
+              <linearGradient id="glassSheen" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+                <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+                <stop offset="85%" stop-color="#181715" stop-opacity="0.04"/>
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+              </linearGradient>
+              <clipPath id="jarInnerClip"><rect x="64" y="54" width="132" height="126" rx="14"/></clipPath>
+            </defs>
+            <ellipse cx="130" cy="192" rx="76" ry="8" fill="#181715" opacity="0.10"/>
+            <line x1="130" y1="36" x2="130" y2="70" stroke="#4A4742" stroke-width="2.5" stroke-linecap="round"/>
+            ${isComplete ? `
+              <g class="anim-flame">
+                <ellipse cx="130" cy="24" rx="14" ry="18" fill="${accent}" opacity="0.20"/>
+                <path d="M130 8 C137 18 139 26 130 34 C121 26 123 18 130 8 Z" fill="#E07A2F"/>
+                <path d="M130 15 C134 21 134 27 130 32 C126 27 126 21 130 15 Z" fill="#FDE08D"/>
+              </g>
+            ` : ``}
+            <rect x="60" y="50" width="140" height="134" rx="16" fill="#FFFFFF" fill-opacity="0.65" stroke="#181715" stroke-width="2"/>
+            <g clip-path="url(#jarInnerClip)">
+              <rect x="60" y="${waxY}" width="140" height="${waxHeight + 10}" fill="${finalHex}" fill-opacity="${base?.finish === 'clear' && !hasAddedPigment ? '0.55' : '0.96'}" style="transition: all 420ms cubic-bezier(0.22,1,0.36,1);"/>
+              ${hasBase ? `<ellipse cx="130" cy="${waxY}" rx="68" ry="8" fill="#FFFFFF" fill-opacity="0.28"/>` : ``}
+              ${hasAddedPigment ? `<path d="M70 ${waxY+28} Q115 ${waxY+14} 145 ${waxY+32} T190 ${waxY+22}" fill="none" stroke="${pigmentHex}" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round"/>` : ``}
+            </g>
+            <rect x="62" y="52" width="136" height="130" rx="14" fill="url(#glassSheen)" pointer-events="none"/>
+            <ellipse cx="130" cy="52" rx="68" ry="7" fill="none" stroke="#181715" stroke-width="1.6"/>
+            <g style="transition: opacity 250ms ease;" opacity="${label || hasScent || state.customLabel ? '1' : '0.55'}">
+              <rect x="76" y="96" width="108" height="62" rx="6" fill="#FAF8F5" stroke="#181715" stroke-width="1.5"/>
+              <rect x="80" y="100" width="100" height="54" rx="4" fill="none" stroke="${accent}" stroke-width="1" stroke-dasharray="2 2"/>
+              <text x="130" y="114" text-anchor="middle" font-size="7" font-family="ui-monospace, monospace" fill="#78746D" letter-spacing="1.4">EKORA APOTHECARY</text>
+              <text x="130" y="131" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Georgia, serif" fill="#181715">${labelText.slice(0, 15)}</text>
+              <text x="130" y="146" text-anchor="middle" font-size="7" font-family="ui-monospace, monospace" fill="${accent}" font-weight="700">${subLabel}</text>
+            </g>
+          </svg>
+        `;
+      }
+
+      if (state.craft === "soap") {
+        // Directly reflects the chosen Soap Base's true colour (e.g., Aloevera = translucent green, Charcoal = matte black, Rose = pink, Papaya = orange)
+        const opacity = !hasBase ? 0.9 : (base.finish === "clear" && !hasAddedPigment ? 0.55 : (base.finish === "translucent" && !hasAddedPigment ? 0.85 : 0.98));
+        const swirlColor = hasAddedPigment ? pigmentHex : (hasBase ? "#FFFFFF" : accent);
+        return `
+          <svg viewBox="0 0 260 210" class="w-56 h-48 overflow-visible" aria-label="Interactive artisan soap bar preview">
+            <defs>
+              <linearGradient id="soapGloss" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+                <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+                <stop offset="100%" stop-color="#181715" stop-opacity="0.14"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="130" cy="184" rx="82" ry="9" fill="#181715" opacity="0.12"/>
+            <!-- 3D Beveled Soap Bar Body & Top Face in TRUE Base + Pigment Colour -->
+            <rect x="48" y="64" width="164" height="106" rx="22" fill="${finalHex}" fill-opacity="${opacity}" stroke="#181715" stroke-width="2" style="transition: fill 380ms ease;"/>
+            <rect x="48" y="54" width="164" height="96" rx="22" fill="${finalHex}" fill-opacity="${opacity}" stroke="#181715" stroke-width="2" style="transition: fill 380ms ease;"/>
+            <rect x="48" y="54" width="164" height="96" rx="22" fill="url(#soapGloss)" pointer-events="none"/>
+            <!-- Translucent / Herbal / Mica Swirl Texture -->
+            <path d="M62 88 Q105 70 140 94 T198 84" fill="none" stroke="${swirlColor}" stroke-width="${hasAddedPigment ? 6 : 3}" stroke-opacity="${hasAddedPigment ? 0.72 : 0.32}" stroke-linecap="round"/>
+            <path d="M66 122 Q125 138 194 114" fill="none" stroke="${hasAddedPigment ? pigmentHex : '#FFFFFF'}" stroke-width="4" stroke-opacity="${hasAddedPigment ? 0.45 : 0.35}" stroke-linecap="round"/>
+            <!-- Belly Band Paper Wrap -->
+            <rect x="92" y="52" width="76" height="102" rx="4" fill="#FAF8F5" stroke="#181715" stroke-width="1.5"/>
+            <line x1="98" y1="58" x2="98" y2="148" stroke="${accent}" stroke-width="1.2"/>
+            <line x1="162" y1="58" x2="162" y2="148" stroke="${accent}" stroke-width="1.2"/>
+            <text x="130" y="86" text-anchor="middle" font-size="6.8" font-family="ui-monospace, monospace" fill="#78746D" letter-spacing="1.1">ARTISAN SOAP</text>
+            <text x="130" y="106" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Georgia, serif" fill="#181715">${labelText.slice(0, 11)}</text>
+            <text x="130" y="122" text-anchor="middle" font-size="6.8" font-family="ui-monospace, monospace" fill="${accent}" font-weight="700">${subLabel.slice(0, 16)}</text>
+          </svg>
+        `;
+      }
+
+      const liquidH = hasBase ? (hasScent ? 88 : 66) : 14;
+      const liquidY = 178 - liquidH;
+      return `
+        <svg viewBox="0 0 260 210" class="w-56 h-48 overflow-visible" aria-label="Interactive perfume bottle preview">
+          <defs><clipPath id="flaconClip"><rect x="78" y="66" width="104" height="114" rx="18"/></clipPath></defs>
+          <ellipse cx="130" cy="190" rx="58" ry="7" fill="#181715" opacity="0.10"/>
+          <rect x="112" y="24" width="36" height="28" rx="4" fill="#8C734B" stroke="#181715" stroke-width="1.8"/>
+          <rect x="116" y="52" width="28" height="12" fill="#D6C7AE" stroke="#181715" stroke-width="1.6"/>
+          <rect x="74" y="62" width="112" height="122" rx="20" fill="#FFFFFF" fill-opacity="0.7" stroke="#181715" stroke-width="2"/>
+          <g clip-path="url(#flaconClip)">
+            <rect x="74" y="${liquidY}" width="112" height="${liquidH + 8}" fill="${finalHex}" fill-opacity="0.85" style="transition: all 420ms ease;"/>
+            <line x1="130" y1="62" x2="130" y2="176" stroke="#181715" stroke-opacity="0.22" stroke-width="2"/>
+          </g>
+          <rect x="88" y="92" width="84" height="62" rx="6" fill="#FAF8F5" stroke="#181715" stroke-width="1.5"/>
+          <text x="130" y="108" text-anchor="middle" font-size="7" font-family="ui-monospace, monospace" fill="#78746D">EKORA ATELIER</text>
+          <text x="130" y="125" text-anchor="middle" font-size="10" font-weight="700" font-family="Georgia, serif" fill="#181715">${labelText.slice(0, 12)}</text>
+          <text x="130" y="140" text-anchor="middle" font-size="6.8" font-family="ui-monospace, monospace" fill="${accent}" font-weight="700">${subLabel.slice(0, 15)}</text>
+        </svg>
+      `;
+    }
+
+    function playDrip(color) {
+      if (state.reduceMotion) return;
+      const fx = document.getElementById("drip-fx");
+      const drop = document.getElementById("drip-drop");
+      drop.setAttribute("fill", color);
+      fx.classList.remove("hidden");
+      drop.classList.remove("anim-drip");
+      void drop.offsetWidth;
+      drop.classList.add("anim-drip");
+      setTimeout(() => fx.classList.add("hidden"), 700);
+    }
+
+    function playBotanicalBurst() {
+      if (state.reduceMotion) return;
+      const layer = document.getElementById("burst-layer");
+      layer.innerHTML = "";
+      const palette = ["#A3521D", "#0F766E", "#B83B5E", "#C46B2D", "#8C734B"];
+      for (let i = 0; i < 20; i++) {
+        const el = document.createElement("span");
+        const angle = (Math.PI * 2 * i) / 20;
+        const dist = 60 + Math.random() * 80;
+        el.className = "anim-petal absolute left-1/2 top-1/2 w-2.5 h-2.5 rounded-sm";
+        el.style.background = palette[i % palette.length];
+        el.style.setProperty("--tx", `${Math.round(Math.cos(angle) * dist)}px`);
+        el.style.setProperty("--ty", `${Math.round(Math.sin(angle) * dist - 20)}px`);
+        el.style.setProperty("--rot", `${Math.round(Math.random() * 280 - 140)}deg`);
+        layer.appendChild(el);
+      }
+      setTimeout(() => { layer.innerHTML = ""; }, 1000);
+    }
+
+    function equip(slotKey, item) {
+      state.slots[slotKey] = item;
+      if (slotKey === "scent" && item) {
+        state.family = item.family;
+        playDrip(FAMILIES[item.family].color);
+      }
+      if (slotKey === "colour" && item && getColourPrice(item) > 0) {
+        playDrip(item.hex);
+      }
+
+      if (slotKey === "base" && !state.slots.scent) state.activeStep = "scent";
+      else if (slotKey === "scent" && !state.slots.colour) state.activeStep = "colour";
+      else if (slotKey === "colour" && !state.slots.label) state.activeStep = "label";
+
+      const count = Object.values(state.slots).filter(Boolean).length;
+      if (count === 4 && !state.firstBlendShown) {
+        state.firstBlendShown = true;
+        document.getElementById("wax-seal").classList.remove("hidden");
+        playBotanicalBurst();
+      }
+      render(slotKey);
+    }
+
+    function render(popKey = null) {
+      const accent = getAccent();
+      const craftCfg = CRAFTS[state.craft];
+
+      document.getElementById("craft-bar").innerHTML = Object.entries(CRAFTS).map(([id, cfg]) => {
+        const active = state.craft === id;
+        return `<button type="button" onclick="setCraft('${id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${active ? 'bg-[#181715] text-[#FAF8F5]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${cfg.label}</button>`;
+      }).join("");
+
+      document.getElementById("stage-glow").style.background = accent;
+      document.getElementById("stage-compat-pill").textContent = craftCfg.hint;
+      document.getElementById("vessel-svg-wrap").innerHTML = renderVesselSVG();
+      document.getElementById("btn-copy-code").textContent = getFormulaCode();
+
+      const { base, scent, colour, label } = state.slots;
+
+      // Visual Color Legend showing true Base colour + optional Pigment tint
+      const legendParts = [];
+      if (base) {
+        legendParts.push(`<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white border border-[#E2DDD3]"><span class="w-3 h-3 rounded-full border border-[#181715]/25" style="background:${base.hex}"></span>Base: <strong>${base.name.replace(/Soap Base|for Candle Making.*/gi, '').trim().slice(0, 22)}</strong></span>`);
+      }
+      if (colour && getColourPrice(colour) > 0) {
+        legendParts.push(`<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white border border-[#E2DDD3]"><span class="w-3 h-3 rounded-full border border-[#181715]/25" style="background:${colour.hex}"></span>Tint: <strong>${colour.colorName}</strong></span>`);
+      }
+      document.getElementById("bench-color-bar").innerHTML = legendParts.join("");
+
+      const filledCount = [base, scent, colour, label].filter(Boolean).length;
+      const pct = Math.round((filledCount / 4) * 100);
+      document.getElementById("stage-pct-badge").textContent = `${pct}% MIXED`;
+      const bar = document.getElementById("progress-fill");
+      bar.style.width = `${pct}%`;
+      bar.style.background = accent;
+
+      if (base && scent) {
+        const oilG = Math.round(craftCfg.batchG * (craftCfg.loadPct / 100));
+        document.getElementById("bench-blend-name").textContent = state.customLabel.trim() || `${scent.name} · ${craftCfg.label}`;
+        document.getElementById("bench-notes").textContent = `${scent.notes} (${scent.kindLabel})`;
+        document.getElementById("bench-math-pill").textContent = `${craftCfg.loadPct}% · ${oilG}g / ${craftCfg.batchG}g`;
+      } else {
+        document.getElementById("bench-blend-name").textContent = state.customLabel.trim() || (base ? base.name : `Unblended ${craftCfg.label} Vessel`);
+        document.getElementById("bench-notes").textContent = base ? `Base colour preview active · Now pick a ${state.craft === 'candle' ? 'fragrance oil' : 'cosmetic-safe scent'} →` : `Step 1: Choose from ${getOptionsForSlot("base").length} ${craftCfg.catLabel}`;
+        document.getElementById("bench-math-pill").textContent = "Load: —";
+      }
+
+      const scentReady = Boolean(scent);
+      document.getElementById("slot-dock").innerHTML = STEPS.map(s => {
+        const item = state.slots[s.key];
+        const active = state.activeStep === s.key;
+        const softLocked = (s.key === "colour" || s.key === "label") && !scentReady && !item;
+        const anim = popKey === s.key && !state.reduceMotion ? "anim-slot" : "";
+        const priceDisplay = !item ? "Empty" : (s.key === "colour" ? (getColourPrice(item) === 0 ? "Natural" : "₹" + getColourPrice(item)) : "₹" + item.price);
+        return `
+          <button type="button" onclick="goStep('${s.key}')" class="${anim} text-left p-2 rounded-xl border-2 transition-all cursor-pointer ${softLocked ? 'opacity-55' : ''}" style="border-color: ${active ? accent : (item ? '#8C734B' : '#E2DDD3')}; background: ${active ? '#FFFFFF' : '#F4F0E8'};">
+            <div class="flex items-center justify-between text-[10px] font-code font-bold" style="color: ${active ? accent : '#78746D'};">
+              <span>${s.num}</span>
+              <span>${item ? '✓' : (softLocked ? '🔒' : '·')}</span>
+            </div>
+            <div class="text-[11px] font-bold text-[#181715] truncate mt-0.5">${s.title}</div>
+            <div class="text-[10px] text-[#78746D] truncate">${priceDisplay}</div>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("preset-row").innerHTML = PRESETS.map(p => `
+        <button type="button" onclick="applyPreset('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#D8D1C5] bg-white text-[#181715] hover:border-[#8C734B] cursor-pointer transition-colors">
+          ⚡ ${p.name}
+        </button>
+      `).join("");
+
+      renderCabinet(accent);
+
+      const colourPrice = getColourPrice(colour);
+      const items = [
+        { role: "Base", slotKey: "base", label: base ? `#${base.id} · ${base.name} (${base.pack})` : null, price: base?.price || 0 },
+        { role: "Scent", slotKey: "scent", label: scent ? `#${scent.id} · ${scent.name} (${scent.pack})` : null, price: scent?.price || 0 },
+        { role: "Colour", slotKey: "colour", label: colour ? `#${getColourSku(colour)} · ${colour.colorName} (${getColourPack(colour)} · ${colour.badge})` : null, price: colourPrice },
+        { role: "Vessel", slotKey: "label", label: label ? `#${label.id} · ${label.name}` : null, price: label?.price || 0 }
+      ];
+      const total = items.reduce((s, r) => s + r.price, 0);
+      const pts = Math.floor(total / 20);
+      document.getElementById("kit-total").textContent = `₹${total.toLocaleString("en-IN")}`;
+      document.getElementById("kit-points").textContent = `+${pts} Ekora Pts`;
+      document.getElementById("receipt-drawer").innerHTML = items.map(r => `
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="goStep('${r.slotKey}')" class="text-left text-[var(--muted-foreground)] hover:text-[var(--foreground)] truncate cursor-pointer">
+            <strong class="text-[var(--foreground)]">${r.role}:</strong> ${r.label || 'Click to choose'}
+          </button>
+          <span class="font-code shrink-0">${r.label ? '₹' + r.price : '—'}</span>
+        </div>
+      `).join("");
+
+      const addBtn = document.getElementById("btn-add-bag");
+      addBtn.disabled = !(base && scent);
+      addBtn.style.background = (base && scent) ? accent : "#181715";
+      addBtn.textContent = filledCount === 4
+        ? `Add Complete Loadout (₹${total.toLocaleString("en-IN")}) →`
+        : (base && scent)
+          ? `Add ${filledCount} Equipped SKUs (₹${total.toLocaleString("en-IN")}) →`
+          : "Equip Base + Scent to Continue";
+    }
+
+    function renderCabinet(accent) {
+      const header = document.getElementById("cabinet-header");
+      const controls = document.getElementById("cabinet-controls");
+      const grid = document.getElementById("cabinet-grid");
+      controls.innerHTML = "";
+
+      const slotKey = state.activeStep;
+      const all = getOptionsForSlot(slotKey);
+      const isAll = state.showAll[slotKey];
+      const pageSize = slotKey === "colour" ? 12 : 6;
+      const offset = isAll ? 0 : (state.slotOffset[slotKey] || 0);
+      const visible = isAll ? all : all.slice(offset, offset + pageSize);
+      const q = state.slotQuery[slotKey] || "";
+
+      if (slotKey === "base") {
+        header.innerHTML = `
+          <div>
+            <span class="font-code text-[11px] uppercase tracking-widest" style="color:${accent}">Slot 01 · ${CRAFTS[state.craft].catLabel}</span>
+            <h2 class="font-editorial text-xl font-bold">Full In-Stock ${CRAFTS[state.craft].label} Bases</h2>
+          </div>
+          <span class="font-code text-xs text-[var(--muted-foreground)]">Showing <strong>${visible.length} of ${all.length}</strong> in stock</span>
+        `;
+        controls.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input id="slot-search-input" type="search" value="${q}" placeholder="Search all ${all.length} ${CRAFTS[state.craft].label.toLowerCase()} bases (e.g. Aloe, Goat Milk, Soy 464, Beeswax)..." class="flex-1 px-3 py-2 rounded-xl text-xs border border-[var(--border)] bg-[var(--background)] focus:outline-none focus:border-[#8C734B]" />
+          </div>
+        `;
+        bindSlotSearch("base");
+        grid.innerHTML = visible.length ? visible.map(b => renderBaseCard(b)).join("") : emptyStateHTML("base");
+      }
+
+      else if (slotKey === "scent") {
+        const fam = FAMILIES[state.family];
+        const safetyLabel = state.craft === "candle"
+          ? "Candle-safe & essential oils (all in-stock)"
+          : "Calibrated: Cosmetic-safe & skin-safe oils only";
+        header.innerHTML = `
+          <div>
+            <span class="font-code text-[11px] uppercase tracking-widest" style="color:${fam.color}">Slot 02 · ${safetyLabel}</span>
+            <h2 class="font-editorial text-xl font-bold">Equip a ${fam.label} Scent</h2>
+          </div>
+          <span class="font-code text-xs text-[var(--muted-foreground)]">Showing <strong>${visible.length} of ${all.length}</strong> in stock</span>
+        `;
+
+        const familyGrid = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${Object.entries(FAMILIES).map(([k, f]) => {
+              const active = state.family === k;
+              const famCount = CATALOG.oils.filter(o => o.family === k && ((state.craft === "candle") || o.cosmeticSafe)).length;
+              return `
+                <button type="button" onclick="setFamily('${k}')" class="tactile-btn p-2.5 rounded-xl border-2 text-left cursor-pointer" style="border-color: ${active ? f.color : 'var(--border)'}; background: ${active ? f.softBg : 'var(--background)'};">
+                  <div class="flex items-center justify-between gap-1 text-xs font-bold" style="color: ${active ? f.color : 'var(--foreground)'}">
+                    <span class="flex items-center gap-1.5">${f.svg}<span>${f.label}</span></span>
+                    <span class="font-code text-[10px]">${famCount}</span>
+                  </div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] truncate mt-1">${f.tagline}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+        controls.innerHTML = familyGrid + renderSearchPager("scent", `Search ${all.length} ${fam.label.toLowerCase()} scents (e.g. Sandalwood, Mogra, Mint, Oud)...`, all.length, visible.length, pageSize);
+        bindSlotSearch("scent");
+        grid.innerHTML = visible.length ? visible.map(o => renderScentCard(o, fam.color)).join("") : emptyStateHTML("scent");
+      }
+
+      else if (slotKey === "colour") {
+        const safetyHint = state.craft === "candle"
+          ? "Showing in-stock Candle Dyes & Cosmetic-Safe Micas"
+          : "Calibrated: Cosmetic-Safe & Mica shades only (candle-only dyes hidden)";
+        header.innerHTML = `
+          <div>
+            <span class="font-code text-[11px] uppercase tracking-widest" style="color:${accent}">Slot 03 · Color Variants</span>
+            <h2 class="font-editorial text-xl font-bold">Pick a Color Shade (${state.craft === "candle" ? "Candle & Mica" : "Cosmetic-Safe"})</h2>
+          </div>
+          <span class="font-code text-xs text-[var(--muted-foreground)]">${visible.length} of ${all.length} shades</span>
+        `;
+
+        const safetyChips = state.craft === "candle"
+          ? [
+              { id: "ALL", label: "All Candle-Safe" },
+              { id: "C", label: "Candle Color" },
+              { id: "M", label: "Cosmetic-Safe · Mica" }
+            ]
+          : [
+              { id: "ALL", label: "All Cosmetic-Safe" },
+              { id: "S", label: "Liquid Cosmetic-Safe" },
+              { id: "M", label: "Cosmetic-Safe · Mica" }
+            ];
+
+        controls.innerHTML = `
+          <div class="text-[11px] text-[var(--muted-foreground)]">${safetyHint}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${COLOR_GROUPS.map(g => {
+              const active = state.colourGroup === g.id;
+              return `<button type="button" onclick="setColourGroup('${g.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${active ? 'border-[#8C734B] bg-[#8C734B]/15 text-[var(--foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'}">${g.label}</button>`;
+            }).join("")}
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${safetyChips.map(s => {
+              const active = state.colourSafety === s.id;
+              return `<button type="button" onclick="setColourSafety('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-code border cursor-pointer transition-colors ${active ? 'border-[#0F766E] bg-[#0F766E]/15 text-[var(--foreground)] font-bold' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'}">${s.label}</button>`;
+            }).join("")}
+          </div>
+          ${renderSearchPager("colour", "Filter shade by color name (e.g. Blue, Yellow, Green, Pink, Gold)...", all.length, visible.length, pageSize)}
+        `;
+        bindSlotSearch("colour");
+        grid.innerHTML = visible.length ? visible.map(c => renderColourCard(c, accent)).join("") : emptyStateHTML("colour");
+      }
+
+      else if (slotKey === "label") {
+        header.innerHTML = `
+          <div>
+            <span class="font-code text-[11px] uppercase tracking-widest" style="color:${accent}">Slot 04 · Vessels &amp; Labels</span>
+            <h2 class="font-editorial text-xl font-bold">Choose ${CRAFTS[state.craft].label} Packaging &amp; Labels</h2>
+          </div>
+          <span class="font-code text-xs text-[var(--muted-foreground)]">Showing <strong>${visible.length} of ${all.length}</strong> in stock</span>
+        `;
+
+        const subList = state.craft === "candle"
+          ? [{ id: "ALL", label: "All" }, { id: "Jar", label: "Candle Jars" }, { id: "Tin", label: "Metal Tins" }, { id: "Label", label: "Labels & Pouches" }]
+          : state.craft === "soap"
+            ? [{ id: "ALL", label: "All" }, { id: "Tin", label: "Metal Tins" }, { id: "Cosmetic", label: "Cosmetic Jars" }, { id: "Label", label: "Labels & Pouches" }]
+            : [{ id: "ALL", label: "All" }, { id: "Bottle", label: "Attar & Perfume Bottles" }, { id: "Cosmetic", label: "Droppers & Jars" }, { id: "Label", label: "Labels & Pouches" }];
+
+        controls.innerHTML = `
+          <div class="flex flex-wrap gap-1.5">
+            ${subList.map(s => {
+              const active = state.vesselSub === s.id;
+              return `<button type="button" onclick="setVesselSub('${s.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${active ? 'border-[#8C734B] bg-[#8C734B]/15 text-[var(--foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'}">${s.label}</button>`;
+            }).join("")}
+          </div>
+          ${renderSearchPager("label", "Search jars, tins, bottles, or labels (e.g. Frosted, Amber, Roll-On, Warning)...", all.length, visible.length, pageSize)}
+        `;
+        bindSlotSearch("label");
+        grid.innerHTML = visible.length ? visible.map(v => renderVesselCard(v, accent)).join("") : emptyStateHTML("label");
+      }
+    }
+
+    function renderSearchPager(slotKey, placeholder, total, shown, pageSize) {
+      const q = state.slotQuery[slotKey] || "";
+      const isAll = state.showAll[slotKey];
+      return `
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="slot-search-input" type="search" value="${q}" placeholder="${placeholder}" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl text-xs border border-[var(--border)] bg-[var(--background)] focus:outline-none focus:border-[#8C734B]" />
+          ${total > pageSize && !isAll ? `
+            <button type="button" onclick="nextPage('${slotKey}', ${total}, ${pageSize})" class="tactile-btn px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--background)] cursor-pointer whitespace-nowrap">
+              Next ${pageSize} ↻
+            </button>
+          ` : ``}
+          ${total > pageSize ? `
+            <button type="button" onclick="toggleShowAll('${slotKey}')" class="px-3 py-2 rounded-xl text-xs font-semibold border border-[#8C734B]/50 text-[#8C734B] cursor-pointer whitespace-nowrap">
+              ${isAll ? `Collapse to ${pageSize}` : `Show All (${total})`}
+            </button>
+          ` : ``}
+        </div>
+      `;
+    }
+
+    function bindSlotSearch(slotKey) {
+      const inp = document.getElementById("slot-search-input");
+      if (!inp) return;
+      inp.addEventListener("input", e => {
+        state.slotQuery[slotKey] = e.target.value;
+        state.slotOffset[slotKey] = 0;
+        render();
+        const fresh = document.getElementById("slot-search-input");
+        if (fresh) { fresh.focus(); fresh.setSelectionRange(fresh.value.length, fresh.value.length); }
+      });
+    }
+
+    function emptyStateHTML(slotKey) {
+      return `<div class="col-span-full p-8 text-center rounded-2xl border border-dashed border-[var(--border)] text-xs text-[var(--muted-foreground)] space-y-2">
+        <div>No in-stock options matched your filter in ${slotKey}.</div>
+        <button type="button" onclick="clearSlotFilters('${slotKey}')" class="px-3 py-1.5 rounded-xl border border-[var(--border)] font-semibold text-[var(--foreground)] cursor-pointer">Reset Filters</button>
+      </div>`;
+    }
+
+    function renderBaseCard(b) {
+      const equipped = state.slots.base?.id === b.id;
+      return `
+        <article class="rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-3 transition-colors" style="border-color: ${equipped ? '#8C734B' : 'var(--border)'}; background: var(--card);">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-code text-[10px] uppercase text-[#0F766E] font-bold">In Stock · ${b.pack}</span>
+              <span class="font-code text-sm font-bold">₹${b.price}</span>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-9 h-9 rounded-xl border-2 border-[#181715]/25 shrink-0 shadow-inner" style="background:${b.hex};" title="Base natural colour"></div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold leading-snug">${b.name}</h3>
+                <span class="font-code text-[10px] text-[var(--muted-foreground)]">#${b.id} · ${b.finish} finish</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="pick('base', '${b.id}')" class="tactile-btn w-full py-2 px-3 rounded-xl text-xs font-bold cursor-pointer" style="background: ${equipped ? '#8C734B' : 'var(--background)'}; color: ${equipped ? '#FAF8F5' : 'var(--foreground)'}; border: 1.5px solid ${equipped ? '#8C734B' : 'var(--border)'};">
+            ${equipped ? '✓ Equipped Base' : 'Equip Base'}
+          </button>
+        </article>
+      `;
+    }
+
+    function renderScentCard(o, accent) {
+      const equipped = state.slots.scent?.id === o.id;
+      return `
+        <article class="rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-3 transition-colors" style="border-color: ${equipped ? accent : 'var(--border)'}; background: var(--card);">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-code text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${accent}18; color:${accent};">${o.cosmeticSafe ? 'Cosmetic-Safe' : 'Candle-Only'}</span>
+              <span class="font-code text-sm font-bold">₹${o.price}</span>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-9 h-11 rounded-lg border border-[#181715]/20 bg-[#FAF8F5] flex flex-col items-center justify-between p-1 shrink-0">
+                <div class="w-3.5 h-1.5 rounded-xs bg-[#181715]"></div>
+                <div class="w-5 h-5 rounded-full border border-[#181715]/15" style="background:${accent}; opacity:0.85;"></div>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold leading-snug">${o.name}</h3>
+                <span class="font-code text-[10px] text-[var(--muted-foreground)]">#${o.id} · ${o.pack}</span>
+              </div>
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">${o.notes}</div>
+          </div>
+          <button type="button" onclick="pick('scent', '${o.id}')" class="tactile-btn w-full py-2 px-3 rounded-xl text-xs font-bold cursor-pointer" style="background: ${equipped ? accent : 'var(--background)'}; color: ${equipped ? '#FAF8F5' : 'var(--foreground)'}; border: 1.5px solid ${equipped ? accent : 'var(--border)'};">
+            ${equipped ? '✓ Equipped Scent' : 'Equip Scent'}
+          </button>
+        </article>
+      `;
+    }
+
+    function renderColourCard(c, accent) {
+      const equipped = state.slots.colour?.id === c.id && state.slots.colour?.badgeCode === c.badgeCode;
+      const curIdx = (equipped && state.slots.colour) ? (state.slots.colour.selectedPackIdx || 0) : (c.selectedPackIdx || 0);
+      const activePack = c.packs[curIdx] || c.packs[0];
+      const badgeTone = c.badgeCode === "M" ? "#0F766E" : (c.badgeCode === "S" ? "#B83B5E" : "#A3521D");
+
+      const packPills = c.packs.length > 1 ? `
+        <div class="flex flex-wrap gap-1 pt-0.5">
+          ${c.packs.map((pk, idx) => `
+            <button type="button" onclick="setColourPack('${c.id}', '${c.badgeCode}', ${idx})" class="px-2 py-0.5 rounded-md font-code text-[10px] border cursor-pointer ${idx === curIdx ? 'border-[#181715] bg-[#181715] text-[#FAF8F5] font-bold' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'}">${pk[1]}</button>
+          `).join("")}
+        </div>
+      ` : `<span class="font-code text-[10px] text-[var(--muted-foreground)]">${activePack[1]} · In Stock</span>`;
+
+      return `
+        <article class="rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-2.5 transition-colors" style="border-color: ${equipped ? accent : 'var(--border)'}; background: var(--card);">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-code text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${badgeTone}18; color:${badgeTone};">${c.badge}</span>
+              <span class="font-code text-sm font-bold">${activePack[2] === 0 ? '₹0' : '₹' + activePack[2]}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full border-2 border-[#181715]/20 shrink-0 shadow-inner" style="background:${c.hex};"></div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold leading-snug">${c.colorName}</h3>
+                ${packPills}
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="pickColour('${c.id}', '${c.badgeCode}')" class="tactile-btn w-full py-2 px-3 rounded-xl text-xs font-bold cursor-pointer" style="background: ${equipped ? accent : 'var(--background)'}; color: ${equipped ? '#FAF8F5' : 'var(--foreground)'}; border: 1.5px solid ${equipped ? accent : 'var(--border)'};">
+            ${equipped ? '✓ Equipped Shade' : 'Equip Shade'}
+          </button>
+        </article>
+      `;
+    }
+
+    function renderVesselCard(v, accent) {
+      const equipped = state.slots.label?.id === v.id;
+      return `
+        <article class="rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-3 transition-colors" style="border-color: ${equipped ? accent : 'var(--border)'}; background: var(--card);">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-code text-[10px] font-bold uppercase text-[#0F766E]">${v.sub} · In Stock</span>
+              <span class="font-code text-sm font-bold">₹${v.price}</span>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-center font-code text-[10px] font-bold shrink-0">#${v.id.slice(0,5)}</div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold leading-snug">${v.name}</h3>
+                <span class="font-code text-[10px] text-[var(--muted-foreground)]">${v.pack}</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="pick('label', '${v.id}')" class="tactile-btn w-full py-2 px-3 rounded-xl text-xs font-bold cursor-pointer" style="background: ${equipped ? accent : 'var(--background)'}; color: ${equipped ? '#FAF8F5' : 'var(--foreground)'}; border: 1.5px solid ${equipped ? accent : 'var(--border)'};">
+            ${equipped ? '✓ Equipped Finishing' : 'Equip Finishing'}
+          </button>
+        </article>
+      `;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("bag-toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+    }
+
+    function getSavedBlends() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SAVED_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+
+    function saveCurrentBlend() {
+      const code = getFormulaCode();
+      const { base, scent, colour, label } = state.slots;
+      if (!base && !scent && !colour && !label) {
+        showToast("Equip at least one slot before saving.");
+        return;
+      }
+      const saved = getSavedBlends().filter(x => x.code !== code);
+      saved.unshift({
+        code,
+        craft: state.craft,
+        customLabel: state.customLabel.trim() || (scent ? scent.name : "Custom Blend"),
+        baseName: base?.name || "—",
+        scentName: scent?.name || "—",
+        colourName: colour ? `${colour.colorName} (${getColourPack(colour)})` : "—",
+        labelName: label?.name || "—",
+        savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+      localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(saved.slice(0, 8)));
+      showToast(`Saved blend "${code}" — click Retrieve Blend anytime.`);
+    }
+
+    function loadFormulaCode(rawCode) {
+      const cleaned = (rawCode || "").trim();
+      const parts = cleaned.split(":");
+      if (parts.length !== 6 || parts[0].toUpperCase() !== "SQ" || !CRAFTS[parts[1].toLowerCase()]) {
+        return "Invalid code. Example: SQ:soap:2409:8004:skip-colour:167";
+      }
+      const [, craft, bId, sId, cId, lId] = parts;
+      state.craft = craft.toLowerCase();
+      state.slots.base = bId !== "0" ? (CATALOG.bases.find(x => x.id === bId) || null) : null;
+      state.slots.scent = sId !== "0" ? (CATALOG.oils.find(x => x.id === sId) || null) : null;
+      state.slots.colour = null;
+      if (cId !== "0") {
+        for (const col of CATALOG.colours) {
+          const idx = col.packs.findIndex(pk => pk[0] === cId);
+          if (idx >= 0 || col.id === cId) {
+            state.slots.colour = { ...col, selectedPackIdx: idx >= 0 ? idx : 0 };
+            break;
+          }
+        }
+      }
+      state.slots.label = lId !== "0" ? (CATALOG.vessels.find(x => x.id === lId) || null) : null;
+      if (state.slots.scent) state.family = state.slots.scent.family;
+      render("base");
+      showToast(`Retrieved Base, Scent, Colour & Vessel from ${cleaned}`);
+      return null;
+    }
+
+    function renderSavedModal() {
+      const listEl = document.getElementById("saved-blends-list");
+      const saved = getSavedBlends();
+      const samples = [
+        { code: "SQ:soap:2409:8004:skip-colour:167", customLabel: "Aloe Mint Botanical Bar", baseName: "Aloevera Soap Base", scentName: "Bergamot Mint", colourName: "Natural Green Base", labelName: "Thank You Stickers" },
+        { code: "SQ:candle:854:8002:86:12", customLabel: "Soy Espresso Candle", baseName: "464 Soy Wax", scentName: "Americano", colourName: "Yellow (10g)", labelName: "Frosted Glass Jar" },
+        { code: "SQ:soap:2421:8027:5961:167", customLabel: "Charcoal Oud Gold Bar", baseName: "Charcoal Soap Base", scentName: "Moroccan Oud", colourName: "Gold Dust 24K Mica", labelName: "Thank You Stickers" }
+      ];
+      const all = [...saved, ...samples.filter(s => !saved.some(x => x.code === s.code))];
+      listEl.innerHTML = all.map(item => `
+        <div class="p-3 rounded-2xl border border-[#DCD6CB] bg-white flex items-center justify-between gap-3">
+          <div class="min-w-0 space-y-0.5">
+            <div class="text-xs font-bold truncate">${item.customLabel} <span class="font-code text-[10px] font-normal text-[#78746D]">${item.savedAt ? '· Saved ' + item.savedAt : '· Studio Sample'}</span></div>
+            <div class="text-[11px] text-[#57524B] truncate">${item.baseName} · ${item.scentName} · ${item.colourName}</div>
+            <div class="font-code text-[10px] text-[#8C734B] truncate">${item.code}</div>
+          </div>
+          <button type="button" onclick="retrieveSaved('${item.code}')" class="tactile-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-[#181715] text-[#FAF8F5] shrink-0 cursor-pointer">
+            Load 4 Slots
+          </button>
+        </div>
+      `).join("");
+    }
+
+    // Handlers
+    window.setCraft = (c) => {
+      state.craft = c;
+      state.slots = { base: null, scent: null, colour: null, label: null };
+      state.activeStep = "base";
+      state.slotOffset = { base: 0, scent: 0, colour: 0, label: 0 };
+      state.colourGroup = "ALL";
+      state.colourSafety = "ALL";
+      state.vesselSub = "ALL";
+      render();
+    };
+    window.goStep = (k) => { state.activeStep = k; render(); };
+    window.setFamily = (f) => { state.family = f; state.slotOffset.scent = 0; render(); };
+    window.setColourGroup = (g) => { state.colourGroup = g; state.slotOffset.colour = 0; render(); };
+    window.setColourSafety = (s) => { state.colourSafety = s; state.slotOffset.colour = 0; render(); };
+    window.setVesselSub = (s) => { state.vesselSub = s; state.slotOffset.label = 0; render(); };
+    window.nextPage = (k, total, size) => { state.slotOffset[k] = ((state.slotOffset[k] || 0) + size >= total) ? 0 : (state.slotOffset[k] || 0) + size; render(); };
+    window.toggleShowAll = (k) => { state.showAll[k] = !state.showAll[k]; state.slotOffset[k] = 0; render(); };
+    window.clearSlotFilters = (k) => {
+      state.slotQuery[k] = "";
+      state.slotOffset[k] = 0;
+      if (k === "colour") { state.colourGroup = "ALL"; state.colourSafety = "ALL"; }
+      if (k === "label") state.vesselSub = "ALL";
+      render();
+    };
+    window.pick = (slotKey, id) => {
+      const pool = slotKey === "base" ? CATALOG.bases : slotKey === "scent" ? CATALOG.oils : CATALOG.vessels;
+      const item = pool.find(x => x.id === id);
+      if (item) equip(slotKey, item);
+    };
+    window.setColourPack = (id, badgeCode, idx) => {
+      const col = CATALOG.colours.find(c => c.id === id && c.badgeCode === badgeCode);
+      if (!col) return;
+      col.selectedPackIdx = idx;
+      if (state.slots.colour?.id === id && state.slots.colour?.badgeCode === badgeCode) {
+        state.slots.colour = { ...col, selectedPackIdx: idx };
+      }
+      render();
+    };
+    window.pickColour = (id, badgeCode) => {
+      const col = CATALOG.colours.find(c => c.id === id && c.badgeCode === badgeCode);
+      if (col) equip("colour", { ...col, selectedPackIdx: col.selectedPackIdx || 0 });
+    };
+    window.applyPreset = (pid) => {
+      const p = PRESETS.find(x => x.id === pid);
+      if (!p) return;
+      state.craft = p.craft;
+      state.slots.base = CATALOG.bases.find(x => x.id === p.baseId) || null;
+      state.slots.scent = CATALOG.oils.find(x => x.id === p.oilId) || null;
+      const col = CATALOG.colours.find(x => x.id === p.colourId) || CATALOG.colours[0];
+      state.slots.colour = col ? { ...col, selectedPackIdx: 0 } : null;
+      state.slots.label = CATALOG.vessels.find(x => x.id === p.labelId) || null;
+      if (state.slots.scent) state.family = state.slots.scent.family;
+      if (!state.firstBlendShown) {
+        state.firstBlendShown = true;
+        document.getElementById("wax-seal").classList.remove("hidden");
+        playBotanicalBurst();
+      }
+      render("base");
+    };
+    window.retrieveSaved = (code) => {
+      const err = loadFormulaCode(code);
+      if (!err) document.getElementById("retrieve-modal").classList.add("hidden");
+    };
+
+    document.getElementById("label-input").addEventListener("input", e => { state.customLabel = e.target.value; render(); });
+    document.getElementById("toggle-receipt").addEventListener("click", () => {
+      document.getElementById("receipt-drawer").classList.toggle("hidden");
+    });
+    document.getElementById("btn-save-blend").addEventListener("click", saveCurrentBlend);
+    document.getElementById("btn-copy-code").addEventListener("click", () => {
+      const code = getFormulaCode();
+      navigator.clipboard?.writeText(code).catch(() => {});
+      showToast(`Copied formula code "${code}"!`);
+    });
+    document.getElementById("btn-export-json").addEventListener("click", () => {
+      const payload = {
+        formulaCode: getFormulaCode(),
+        craft: state.craft,
+        customLabel: state.customLabel.trim() || null,
+        recommendedLoadPct: CRAFTS[state.craft].loadPct,
+        options: {
+          base: state.slots.base ? { id: state.slots.base.id, name: state.slots.base.name, baseHex: state.slots.base.hex, priceINR: state.slots.base.price } : null,
+          scent: state.slots.scent ? { id: state.slots.scent.id, name: state.slots.scent.name, family: state.slots.scent.family, cosmeticSafe: state.slots.scent.cosmeticSafe, priceINR: state.slots.scent.price } : null,
+          colour: state.slots.colour ? { id: getColourSku(state.slots.colour), shade: state.slots.colour.colorName, size: getColourPack(state.slots.colour), safety: state.slots.colour.badge, hex: state.slots.colour.hex, priceINR: getColourPrice(state.slots.colour) } : null,
+          vessel: state.slots.label ? { id: state.slots.label.id, name: state.slots.label.name, priceINR: state.slots.label.price } : null
+        }
+      };
+      navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});
+      showToast(`Retrieved & copied 4-slot JSON (${payload.formulaCode})`);
+    });
+    document.getElementById("btn-motion").addEventListener("click", e => {
+      state.reduceMotion = !state.reduceMotion;
+      document.body.classList.toggle("reduce-motion", state.reduceMotion);
+      e.target.textContent = state.reduceMotion ? "Motion: Reduced" : "Motion: On";
+      e.target.setAttribute("aria-pressed", String(state.reduceMotion));
+    });
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      state.slots = { base: null, scent: null, colour: null, label: null };
+      state.activeStep = "base";
+      state.customLabel = "";
+      document.getElementById("label-input").value = "";
+      document.getElementById("bag-toast").classList.add("hidden");
+      render();
+    });
+    document.getElementById("btn-add-bag").addEventListener("click", () => {
+      const skus = [
+        state.slots.base?.id,
+        state.slots.scent?.id,
+        state.slots.colour && getColourPrice(state.slots.colour) > 0 ? getColourSku(state.slots.colour) : null,
+        state.slots.label?.id
+      ].filter(Boolean).map(id => `#${id}`);
+      showToast(`Equipped ${skus.join(" + ")} → Ready to batch POST /api/cart into Ekora MiniCartDrawer!`);
+    });
+
+    // Retrieve Modal
+    const rModal = document.getElementById("retrieve-modal");
+    document.getElementById("btn-retrieve").addEventListener("click", () => {
+      document.getElementById("code-error").classList.add("hidden");
+      renderSavedModal();
+      rModal.classList.remove("hidden");
+    });
+    document.getElementById("retrieve-close").addEventListener("click", () => rModal.classList.add("hidden"));
+    document.getElementById("btn-load-code").addEventListener("click", () => {
+      const err = loadFormulaCode(document.getElementById("formula-code-input").value);
+      const errEl = document.getElementById("code-error");
+      if (err) { errEl.textContent = err; errEl.classList.remove("hidden"); }
+      else { errEl.classList.add("hidden"); rModal.classList.add("hidden"); }
+    });
+
+    // Side Quest Modal
+    const qModal = document.getElementById("quiz-modal");
+    function drawQuiz() {
+      const box = document.getElementById("quiz-content");
+      if (state.quizStep === 0) {
+        box.innerHTML = `
+          <div class="font-editorial text-lg font-bold">1/3 · What are we formulating?</div>
+          <div class="space-y-2">
+            <button type="button" onclick="qAns('craft','candle')" class="tactile-btn w-full p-3 rounded-xl border border-[#DCD6CB] bg-white text-left text-xs font-bold cursor-pointer">Soy / Paraffin / Beeswax Candles</button>
+            <button type="button" onclick="qAns('craft','soap')" class="tactile-btn w-full p-3 rounded-xl border border-[#DCD6CB] bg-white text-left text-xs font-bold cursor-pointer">Artisan Melt &amp; Pour Soaps (Cosmetic-Safe Only)</button>
+            <button type="button" onclick="qAns('craft','perfume')" class="tactile-btn w-full p-3 rounded-xl border border-[#DCD6CB] bg-white text-left text-xs font-bold cursor-pointer">Fine Perfume / Roll-On Attar</button>
+          </div>`;
+      } else if (state.quizStep === 1) {
+        box.innerHTML = `
+          <div class="font-editorial text-lg font-bold">2/3 · Pick your signature scent class</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${Object.entries(FAMILIES).map(([k, f]) => `
+              <button type="button" onclick="qAns('family','${k}')" class="tactile-btn p-3 rounded-xl border border-[#DCD6CB] bg-white text-left cursor-pointer">
+                <div class="flex items-center gap-1.5 text-xs font-bold" style="color:${f.color}">${f.svg}<span>${f.label}</span></div>
+                <div class="text-[11px] text-[#78746D] mt-1">${f.tagline}</div>
+              </button>
+            `).join("")}
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="font-editorial text-lg font-bold">3/3 · Colour &amp; Finishing Style</div>
+          <div class="space-y-2">
+            <button type="button" onclick="qFinish('natural')" class="tactile-btn w-full p-3 rounded-xl border border-[#DCD6CB] bg-white text-left text-xs font-bold cursor-pointer">Keep Base's Natural Colour + Trial Finishing</button>
+            <button type="button" onclick="qFinish('tinted')" class="tactile-btn w-full p-3 rounded-xl border border-[#DCD6CB] bg-white text-left text-xs font-bold cursor-pointer">Add Matching Shade / Mica + Boutique Packaging</button>
+          </div>`;
+      }
+    }
+    window.qAns = (k, v) => { state.quizAnswers[k] = v; state.quizStep += 1; drawQuiz(); };
+    window.qFinish = (mode) => {
+      state.craft = state.quizAnswers.craft || "soap";
+      state.family = state.quizAnswers.family || "fresh";
+      const bases = getOptionsForSlot("base");
+      state.slots.base = bases.find(b => b.id === "2409" || b.id === "854") || bases[0] || null;
+      const oils = getOptionsForSlot("scent");
+      state.slots.scent = oils[0] || null;
+      const cols = getOptionsForSlot("colour");
+      state.slots.colour = mode === "natural" ? cols[0] : (cols.find(c => c.badgeCode === "M" || c.badgeCode === "C") || cols[0]);
+      const vess = getOptionsForSlot("label");
+      state.slots.label = vess[0] || null;
+      state.activeStep = "base";
+      qModal.classList.add("hidden");
+      if (!state.firstBlendShown) {
+        state.firstBlendShown = true;
+        document.getElementById("wax-seal").classList.remove("hidden");
+        playBotanicalBurst();
+      }
+      render("base");
+    };
+    document.getElementById("btn-quiz").addEventListener("click", () => {
+      state.quizStep = 0; state.quizAnswers = {}; drawQuiz(); qModal.classList.remove("hidden");
+    });
+    document.getElementById("quiz-close").addEventListener("click", () => qModal.classList.add("hidden"));
+
+    render();
+  </script>
+</body>
+</html>
